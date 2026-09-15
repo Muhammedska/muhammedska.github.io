@@ -1,0 +1,391 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarih Formatı Dönüştürücü</title>
+    <!-- Tailwind CSS Yüklemesi -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome (İkonlar için) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Toast animasyonu için özel CSS */
+        @keyframes slideInUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .toast-enter {
+            animation: slideInUp 0.3s ease-out forwards;
+        }
+        .toast-exit {
+            animation: fadeOut 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-slate-200 shadow-sm py-4">
+        <div class="max-w-6xl mx-auto px-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-brand-100 text-brand-600 p-2 rounded-lg">
+                    <i class="fa-regular fa-calendar-days text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900">Tarih Formatı Dönüştürücü</h1>
+                    <p class="text-sm text-slate-500">Metin ve CSV içeriklerindeki tarihleri kolayca yeniden formatlayın.</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl mx-auto w-full px-4 py-8 flex flex-col md:flex-row gap-6">
+        
+        <section class="w-full md:w-1/2 flex flex-col gap-4">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-grow flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-semibold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-file-import text-brand-500"></i> Orijinal Metin
+                    </h2>
+                    <div class="flex gap-2">
+                        <button onclick="document.getElementById('csvFileInput').click()" class="text-xs bg-brand-100 hover:bg-brand-200 text-brand-700 font-medium px-3 py-1 rounded transition-colors flex items-center gap-1 shadow-sm border border-brand-200">
+                            <i class="fa-solid fa-file-csv"></i> Yükle
+                        </button>
+                        <input type="file" id="csvFileInput" accept=".csv,.txt" class="hidden" onchange="handleFileUpload(event)">
+                        <button onclick="loadExample()" class="text-xs text-slate-600 hover:text-slate-700 font-medium px-2 py-1 bg-slate-100 rounded transition-colors">
+                            Örnek
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-4 text-sm text-blue-800 flex gap-2">
+                    <i class="fa-solid fa-circle-info mt-0.5"></i>
+                    <p><strong>İpucu:</strong> <code>2026-2027_2_Sinif_Tum_Kurullar_Programi.csv</code> dosyanızın içeriğini kopyalayıp buraya yapıştırabilirsiniz.</p>
+                </div>
+
+                <textarea id="inputText" class="w-full flex-grow min-h-[200px] p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none resize-y font-mono text-sm transition-all" placeholder="Dönüştürülecek metni veya CSV içeriğini buraya yapıştırın..."></textarea>
+                
+                <div class="mt-4 grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Mevcut Format (Before)</label>
+                        <input type="text" id="formatBefore" value="D.MM.YYYY" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none text-sm font-mono text-center">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Yeni Format (After)</label>
+                        <input type="text" id="formatAfter" value="DD.MM.YYYY" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none text-sm font-mono text-center">
+                    </div>
+                </div>
+                
+                <div class="mt-4 text-xs text-slate-500 mb-4 bg-slate-50 p-2 rounded border border-slate-100">
+                    <span class="font-semibold">Format Kodları:</span> 
+                    <code class="bg-white px-1 rounded border">DD</code>: Çift hane gün (01), 
+                    <code class="bg-white px-1 rounded border">D</code>: Tek hane gün (1), 
+                    <code class="bg-white px-1 rounded border">MM</code>: Çift hane ay (09), 
+                    <code class="bg-white px-1 rounded border">YYYY</code>: 4 hane yıl (2026)
+                </div>
+
+                <button onclick="processConversion()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-3 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Dönüştür
+                </button>
+            </div>
+        </section>
+
+        <section class="w-full md:w-1/2 flex flex-col gap-4">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-grow flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-semibold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-file-export text-emerald-500"></i> Dönüştürülmüş Metin
+                    </h2>
+                    <div class="flex gap-2">
+                        <button onclick="downloadCsv()" class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-medium px-3 py-1.5 rounded transition-colors flex items-center gap-1 shadow-sm border border-emerald-200">
+                            <i class="fa-solid fa-download"></i> İndir
+                        </button>
+                        <button onclick="copyToClipboard()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded transition-colors flex items-center gap-1">
+                            <i class="fa-regular fa-copy"></i> Kopyala
+                        </button>
+                    </div>
+                </div>
+                <textarea id="outputText" readonly class="w-full flex-grow min-h-[300px] p-3 border border-slate-300 bg-slate-50 rounded-lg outline-none resize-y font-mono text-sm" placeholder="Sonuç burada görünecek..."></textarea>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 text-center text-sm text-slate-500">
+            Regex tabanlı akıllı tarih eşleştirme sistemi kullanır. Orijinal metnin yapısını bozmaz.
+        </div>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * Ekranda bildirim (toast) göstermek için kullanılan fonksiyon.
+         * alert() yerine tercih edilir.
+         */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-red-600' : 'bg-slate-800');
+            const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-info-circle');
+
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 toast-enter pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+
+            // 3 saniye sonra kaybolma animasyonu
+            setTimeout(() => {
+                toast.classList.remove('toast-enter');
+                toast.classList.add('toast-exit');
+                toast.addEventListener('animationend', () => {
+                    toast.remove();
+                });
+            }, 3000);
+        }
+
+        let originalFileName = "donusturulmus_veri.csv";
+
+        /**
+         * CSV veya Metin dosyası yükleme fonksiyonu
+         */
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // İndirme yaparken kullanmak üzere dosya adını kaydet (sonuna _donusturulmus ekler)
+            const fileNameWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+            originalFileName = fileNameWithoutExt + "_donusturulmus.csv";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('inputText').value = e.target.result;
+                showToast(`"${file.name}" başarıyla yüklendi.`, "success");
+                
+                // Aynı dosyayı tekrar seçebilmek için input'u temizle
+                event.target.value = '';
+            };
+            reader.onerror = function() {
+                showToast("Dosya okunurken bir hata oluştu.", "error");
+            };
+            reader.readAsText(file);
+        }
+
+        /**
+         * Dönüştürülen veriyi CSV olarak indirme fonksiyonu
+         */
+        function downloadCsv() {
+            const outputText = document.getElementById('outputText').value;
+            if (!outputText) {
+                showToast("İndirilecek veri yok! Lütfen önce dönüştürme yapın.", "error");
+                return;
+            }
+
+            // Türkçe karakterlerin (UTF-8 BOM) Excel gibi programlarda düzgün görünmesi için \uFEFF ekliyoruz.
+            const blob = new Blob(["\uFEFF" + outputText], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", originalFileName);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast("Dosya indiriliyor...", "success");
+        }
+
+        /**
+         * Örnek veri yükleme fonksiyonu
+         */
+        function loadExample() {
+            const sampleData = `Etkinlik Adı,Tarih,Saat,Sorumlu
+Öğretmenler Kurulu,1.09.2026,09:30,Müdür
+Zümre Toplantısı,2.09.2026,10:00,Zümre Başkanı
+Rehberlik Yürütme Kurulu,5.09.2026,14:00,Rehber Öğretmen
+Veli Toplantısı (1. Dönem),18.09.2026,15:30,Sınıf Öğretmenleri
+Şube Öğretmenler Kurulu,24.10.2026,12:00,Müdür Yrd.`;
+            document.getElementById('inputText').value = sampleData;
+            document.getElementById('formatBefore').value = "D.MM.YYYY";
+            document.getElementById('formatAfter').value = "DD.MM.YYYY";
+            showToast("Örnek CSV verisi yüklendi.", "info");
+        }
+
+        /**
+         * Pano (Clipboard) kopyalama fonksiyonu
+         */
+        function copyToClipboard() {
+            const outputEl = document.getElementById('outputText');
+            if (!outputEl.value) {
+                showToast("Kopyalanacak metin yok!", "error");
+                return;
+            }
+            
+            // iFrame kısıtlamalarına karşı yedekli kopyalama yöntemi
+            outputEl.select();
+            outputEl.setSelectionRange(0, 99999); // Mobil cihazlar için
+            
+            try {
+                document.execCommand('copy');
+                showToast("Dönüştürülen metin panoya kopyalandı!", "success");
+            } catch (err) {
+                showToast("Kopyalama başarısız oldu.", "error");
+            }
+            
+            // Seçimi temizle
+            window.getSelection().removeAllRanges();
+        }
+
+        /**
+         * Ana Dönüştürme Algoritması
+         * 1. Kullanıcının "Before" formatını parçalar ve bir Regex'e (Düzenli İfade) dönüştürür.
+         * 2. Metin içinde bu Regex ile eşleşen tüm tarihleri bulur.
+         * 3. Bulunan tarih parçalarını (Gün, Ay, Yıl) alır ve "After" formatına göre yeniden oluşturur.
+         */
+        function processConversion() {
+            const text = document.getElementById('inputText').value;
+            const formatBefore = document.getElementById('formatBefore').value.trim();
+            const formatAfter = document.getElementById('formatAfter').value.trim();
+
+            if (!text) {
+                showToast("Lütfen dönüştürülecek metni girin.", "error");
+                return;
+            }
+            if (!formatBefore || !formatAfter) {
+                showToast("Lütfen her iki format alanını da doldurun.", "error");
+                return;
+            }
+
+            try {
+                // 1. "Before" formatından Regex üret
+                const tokenRegex = /(YYYY|YY|MM|M|DD|D)/g;
+                let match;
+                let lastIndex = 0;
+                let regexPatternString = "";
+                let groupMap = []; // Hangi eşleşme grubunun neyi temsil ettiğini tutar
+                let groupIndex = 1;
+
+                while ((match = tokenRegex.exec(formatBefore)) !== null) {
+                    // Token öncesi sabit karakterleri (nokta, tire, slash vs.) escape et
+                    let staticText = formatBefore.substring(lastIndex, match.index);
+                    regexPatternString += staticText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+                    let token = match[0];
+                    if (token === 'YYYY') { regexPatternString += '(\\d{4})'; groupMap.push({index: groupIndex++, type: 'Y'}); }
+                    else if (token === 'YY') { regexPatternString += '(\\d{2})'; groupMap.push({index: groupIndex++, type: 'Y'}); }
+                    else if (token === 'MM') { regexPatternString += '(\\d{2})'; groupMap.push({index: groupIndex++, type: 'M'}); }
+                    else if (token === 'M') { regexPatternString += '(\\d{1,2})'; groupMap.push({index: groupIndex++, type: 'M'}); }
+                    else if (token === 'DD') { regexPatternString += '(\\d{2})'; groupMap.push({index: groupIndex++, type: 'D'}); }
+                    else if (token === 'D') { regexPatternString += '(\\d{1,2})'; groupMap.push({index: groupIndex++, type: 'D'}); }
+
+                    lastIndex = tokenRegex.lastIndex;
+                }
+                regexPatternString += formatBefore.substring(lastIndex).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+                // Global arama yapacak Regex objesi oluşturuluyor.
+                // Kelime sınırı (\b) eklenebilir ancak bazen yanındaki karakterler bozabiliyor. Şimdilik saf yapı tutuldu.
+                const searchRegex = new RegExp(regexPatternString, 'g');
+                let replaceCount = 0;
+
+                // 2. Metni replace işlemi ile tarama ve dönüştürme
+                const convertedText = text.replace(searchRegex, function(...args) {
+                    replaceCount++;
+                    let yearStr = "", monthStr = "", dayStr = "";
+                    
+                    // Regex'in yakaladığı grupları ilgili değişkene ata
+                    for(let gm of groupMap) {
+                        let val = args[gm.index];
+                        if (gm.type === 'Y') yearStr = val;
+                        if (gm.type === 'M') monthStr = val;
+                        if (gm.type === 'D') dayStr = val;
+                    }
+
+                    let yNum = parseInt(yearStr);
+                    let mNum = parseInt(monthStr);
+                    let dNum = parseInt(dayStr);
+
+                    // 3. Bulunan verilerle "After" formatını sıfırdan oluştur
+                    let newDateString = "";
+                    let afterLastIdx = 0;
+                    let matchAfter;
+                    
+                    // "After" formatını da aynı token mantığıyla tarıyoruz ki kısmi hatalar olmasın (ör: M'nin MM'i bozması)
+                    const afterTokenRegex = /(YYYY|YY|MM|M|DD|D)/g;
+                    
+                    while ((matchAfter = afterTokenRegex.exec(formatAfter)) !== null) {
+                        newDateString += formatAfter.substring(afterLastIdx, matchAfter.index);
+                        let token = matchAfter[0];
+                        
+                        if (token === 'YYYY') {
+                            newDateString += (yearStr.length === 2 ? (yNum > 50 ? '19'+yearStr : '20'+yearStr) : yearStr);
+                        }
+                        else if (token === 'YY') {
+                            newDateString += (yearStr.length === 4 ? yearStr.substring(2) : yearStr);
+                        }
+                        else if (token === 'MM') {
+                            newDateString += mNum.toString().padStart(2, '0');
+                        }
+                        else if (token === 'M') {
+                            newDateString += mNum.toString();
+                        }
+                        else if (token === 'DD') {
+                            newDateString += dNum.toString().padStart(2, '0');
+                        }
+                        else if (token === 'D') {
+                            newDateString += dNum.toString();
+                        }
+                        
+                        afterLastIdx = afterTokenRegex.lastIndex;
+                    }
+                    newDateString += formatAfter.substring(afterLastIdx);
+
+                    return newDateString;
+                });
+
+                document.getElementById('outputText').value = convertedText;
+                
+                if (replaceCount > 0) {
+                    showToast(`Başarılı! Toplam ${replaceCount} adet tarih dönüştürüldü.`, "success");
+                } else {
+                    showToast("Metin içinde belirttiğiniz 'Mevcut Format'a uyan bir tarih bulunamadı.", "info");
+                }
+
+            } catch (error) {
+                console.error(error);
+                showToast("Dönüştürme sırasında bir hata oluştu. Formatları kontrol edin.", "error");
+            }
+        }
+    </script>
+</body>
+</html>
