@@ -1,0 +1,791 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dahiliye Sınav ve Sözlü Odak Haritası</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 380px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 360px;
+            }
+        }
+        /* Custom scrollbar for clean UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Warm Medical Neutral (Slate background, Emerald accents, Amber warnings, Indigo tabs) -->
+    <!-- Application Structure Plan: The SPA is structured into a dynamic multi-tab dashboard (Frekans & Ağırlık, Sözlü vs Yazılı, Kırmızı Çizgiler, Hoca Odak Analizi). This structure was selected because students need both macroscopic exam priority views (what to study first) and microscopic tactical views (how to handle oral exam cases vs written questions and professor-specific pet topics). Interactive filters, search bar, and progress trackers maximize study efficiency. -->
+    <!-- Visualization & Content Choices: 1. Frequency Analysis -> Chart.js Horizontal Bar Chart -> Filter by Tier -> Clear visual hierarchy of high-yield topics. 2. Written vs Oral -> Two-Column Interactive Grid -> Filter by Topic -> Clear differentiation of knowledge types. 3. Red Lines / Must-Know -> Interactive Accordion/Checklist -> Track master status -> High visual urgency. 4. Professor Profiles -> Dynamic Filterable Cards -> Search/Filter by Hoca -> Targeted preparation. ALL graphics render via Canvas or CSS/Unicode. NO SVG/Mermaid. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Header & Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl">🩺</span>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Dahiliye Sınav & Sözlü Odak Haritası</h1>
+                    <p class="text-xs text-slate-500 font-medium">364 Sayfa Sınav Analizi, Hoca Soruları ve Klinik İpuçları</p>
+                </div>
+            </div>
+            
+            <!-- Quick Global Search Bar -->
+            <div class="relative w-full md:w-72">
+                <input type="text" id="globalSearch" oninput="handleGlobalSearch()" placeholder="Konu, hoca veya kural ara... 🔍" class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                <span class="absolute left-3 top-2 text-xs text-slate-400">🔍</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-1 overflow-x-auto border-t border-slate-100">
+            <button onclick="switchTab('tab-frekans')" id="btn-tab-frekans" class="tab-btn py-3 px-4 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2">
+                <span>📊</span> Frekans & Ağırlık Analizi
+            </button>
+            <button onclick="switchTab('tab-karsilastirma')" id="btn-tab-karsilastirma" class="tab-btn py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                <span>⚖️</span> Yazılı vs. Sözlü Farkı
+            </button>
+            <button onclick="switchTab('tab-kirmizi')" id="btn-tab-kirmizi" class="tab-btn py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                <span>🚨</span> Kırmızı Çizgiler (Must-Know)
+            </button>
+            <button onclick="switchTab('tab-hocalar')" id="btn-tab-hocalar" class="tab-btn py-3 px-4 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-2">
+                <span>👨‍⚕️</span> Hoca Odak Analizi
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+        <!-- TAB 1: FREKANS VE AĞIRLIK ANALİZİ -->
+        <section id="tab-frekans" class="tab-content space-y-6">
+            <!-- Section Overview -->
+            <div class="bg-indigo-90/40 bg-white border border-indigo-100 rounded-xl p-5 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span>📊</span> Frekans ve Ağırlık Analizi Raporu
+                </h2>
+                <p class="text-sm text-slate-600 mt-1">
+                    Bu bölümde, 364 sayfalık ders arşivi ve çıkmış sınav sorularının detaylı analiziyle tespit edilen **16 ana dahiliye konusu**, sınavda çıkma sıklığı ve puan ağırlığına göre 3 frekans kademesine ayrılmıştır. Sınav çalışmanızı planlarken 1. Kademe konularına öncelik vermeniz tavsiye edilir.
+                </p>
+            </div>
+
+            <!-- Visual Chart Container -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 gap-2">
+                    <h3 class="text-base font-bold text-slate-800">Konu Sorulma Yoğunluğu Grafiği (Ağırlık Puanı)</h3>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="inline-block w-3 h-3 bg-red-500 rounded-full"></span> 1. Kademe (Çok Yüksek)
+                        <span class="inline-block w-3 h-3 bg-amber-500 rounded-full"></span> 2. Kademe (Yüksek)
+                        <span class="inline-block w-3 h-3 bg-blue-500 rounded-full"></span> 3. Kademe (Orta)
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="frequencyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Tier Filter & Topics Grid -->
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-base font-bold text-slate-800">Alt Başlıklar ve Konu Detayları</h3>
+                    <div class="flex items-center gap-2">
+                        <button onclick="filterTier('all')" id="btn-tier-all" class="tier-filter-btn px-3 py-1 text-xs font-semibold rounded-full bg-slate-800 text-white">Tümü (16)</button>
+                        <button onclick="filterTier('1')" id="btn-tier-1" class="tier-filter-btn px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">🔥 1. Kademe (6)</button>
+                        <button onclick="filterTier('2')" id="btn-tier-2" class="tier-filter-btn px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">⚡ 2. Kademe (6)</button>
+                        <button onclick="filterTier('3')" id="btn-tier-3" class="tier-filter-btn px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200">📌 3. Kademe (4)</button>
+                    </div>
+                </div>
+
+                <div id="topicsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Topics will be dynamically rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: SÖZLÜ VS YAZILI FARKI -->
+        <section id="tab-karsilastirma" class="tab-content hidden space-y-6">
+            <div class="bg-emerald-90/40 bg-white border border-emerald-100 rounded-xl p-5 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span>⚖️</span> Yazılı Sınav vs. Sözlü Sınav Karşılaştırma Analizi
+                </h2>
+                <p class="text-sm text-slate-600 mt-1">
+                    Dahiliye sınavlarında başarılı olmanın anahtarı, bilginin nerede ve nasıl sorulduğunu bilmektir. **Yazılı sınavlar** spot bilgi, tanı tabloları, sınıflamalar ve sayısal değerlere odaklanırken; **Sözlü sınavlar** vaka yönetimi, "ilk ne yaparsın?", kırmızı bayraklar ve ayırıcı tanı yeteneğini sorgular.
+                </p>
+            </div>
+
+            <!-- Comparison Table / Card Selector -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <h3 class="text-base font-bold text-slate-800">Modül Filtresi</h3>
+                    <select id="karsilastirmaBranchFilter" onchange="filterKarsilastirma()" class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="all">Tüm Branşlar (Endokrin, Nefro, Hema, Romato, Gastro/Onko)</option>
+                        <option value="Endokrin">Endokrinoloji</option>
+                        <option value="Nefroloji">Nefroloji & Sıvı-Elektrolit</option>
+                        <option value="Hematoloji">Hematoloji</option>
+                        <option value="Romatoloji">Romatoloji</option>
+                        <option value="Gastroenteroloji">Gastroenteroloji & Onkoloji</option>
+                    </select>
+                </div>
+
+                <div id="karsilastirmaList" class="space-y-4">
+                    <!-- Dynamic side-by-side comparison cards -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: KIRMIZI ÇİZGİLER (MUST-KNOW) -->
+        <section id="tab-kirmizi" class="tab-content hidden space-y-6">
+            <div class="bg-red-50 border border-red-200 rounded-xl p-5 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <span class="text-2xl">🚨</span>
+                    <div>
+                        <h2 class="text-lg font-bold text-red-950">Hocaların Kırmızı Çizgileri & "Olmazsa Olmaz" Noktalar</h2>
+                        <p class="text-sm text-red-850 mt-1">
+                            Aşağıdaki maddeler, sözlü sınavda yanlış cevap verildiğinde veya bilinmediğinde **hocaların öğrenciyi derhal bıraktığı ("Must-Know")** veya yazılıda doğrudan çeldirici olarak kullanılan kritik klinik kural ve kontrendikasyonlardır.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress & Filter bar -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <span class="text-xs font-semibold text-slate-500">Öğrenme İlerlemesi:</span>
+                    <div class="w-48 bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200">
+                        <div id="redlineProgress" class="bg-red-500 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                    <span id="redlineProgressText" class="text-xs font-bold text-slate-700">0 / 0 (%0)</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="text-slate-500 font-medium">Filtrele:</span>
+                    <button onclick="filterRedlines('all')" class="redline-filter-btn px-2.5 py-1 rounded bg-slate-800 text-white font-medium">Tümü</button>
+                    <button onclick="filterRedlines('Endokrin')" class="redline-filter-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">Endokrin</button>
+                    <button onclick="filterRedlines('Nefroloji')" class="redline-filter-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">Nefro</button>
+                    <button onclick="filterRedlines('Hematoloji')" class="redline-filter-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">Hema</button>
+                    <button onclick="filterRedlines('Romatoloji')" class="redline-filter-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">Romato</button>
+                    <button onclick="filterRedlines('Gastro/Onko')" class="redline-filter-btn px-2.5 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">Gastro/Onko</button>
+                </div>
+            </div>
+
+            <!-- Red lines Checklist & Cards -->
+            <div id="redlinesContainer" class="space-y-3">
+                <!-- Dynamically generated via JS -->
+            </div>
+        </section>
+
+        <!-- TAB 4: HOCA ODAK ANALİZİ -->
+        <section id="tab-hocalar" class="tab-content hidden space-y-6">
+            <div class="bg-amber-90/40 bg-white border border-amber-100 rounded-xl p-5 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span>👨‍⚕️</span> Hocaların Spesifik Soru Tarzları ve Takıntılı Olduğu Konular
+                </h2>
+                <p class="text-sm text-slate-600 mt-1">
+                    Ders notlarındaki dipnotlar ve öğrenci sözlü deneyimlerinden çıkarılan hoca profilleri aşağıda sunulmuştur. Sözlüye girmeden önce gireceğiniz hocanın üzerine tıklayarak odak alanlarını inceleyebilirsiniz.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="hocaGrid">
+                <!-- Dynamically populated hoca cards -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            <p>Dahiliye Sınav & Sözlü Odak Haritası — Tıp Fakültesi Sınav Hazırlık Modülü</p>
+            <p class="mt-1 text-slate-400">Arşivdeki 364 sayfalık veri ve hoca soru alışkanlıkları baz alınarak dinamik olarak oluşturulmuştur.</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Global Data Storage
+        const topicsData = [
+            {
+                id: 1,
+                title: "Diyabetes Mellitus (Tanı, Tedavi, Komplikasyonlar)",
+                branch: "Endokrinoloji",
+                tier: 1,
+                score: 98,
+                professors: ["Gamze Akkuş", "Mehtap Evran Olgun", "Kaniye Aydın", "Tolga Köşeci", "Tamer Tetiker", "Didem Arslan"],
+                writtenFocus: "AKŞ (≥126), OGTT 2.saat (≥200), HbA1c (≥6.5) sayısal sınırları; DKA vs HHNK tanı kriterleri (pH, HCO3, Osmolarite, Keton); OAD grupları ve yan etkileri; Mogensen evrelemesi (Evre 1-5).",
+                oralFocus: "Tip 1 vs 2 ayrımı, MODY/LADA tanı yaklaşımı; Gebelikte OAD yasak, insülin başla!; DKA acil sıvı-insülin-potasyum protokolu; Diyabetik ayak muayenesi (Periferik nabız, monofilament test, travma eğitimi)."
+            },
+            {
+                id: 2,
+                title: "Anemiler ve Periferik Yayma Değerlendirmesi",
+                branch: "Hematoloji",
+                tier: 1,
+                score: 95,
+                professors: ["Emel Gürkan", "Funda Tanrıkulu", "Oğuz Kara", "Kaniye Aydın", "Birol Güvenç", "Murat Sert"],
+                writtenFocus: "MCV sınıflaması; DEA vs Talasemi vs KHA demir parametreleri tablosu (Fe, TDBK, Ferritin, RDW); Megaloblastik anemi metabolitleri (MMA & Homosistein); Periferik yayma hücreleri (Şistosit, Sferosit, Smudge cell).",
+                oralFocus: "Periferik yayma isteme ve okuma adımları; B12 eksikliği dışlanmadan tek başına Folat vermeme kuralı; Yaşlı erkekte DEA saptanınca ilk iş GİS malignite (Kolonoskopi/Gastroskopi) araştırması; Hemolitik anemi krizi yaklaşımı."
+            },
+            {
+                id: 3,
+                title: "Tiroid Hastalıkları (Hipertiroidi, Hipotiroidi, Tiroidit)",
+                branch: "Endokrinoloji",
+                tier: 1,
+                score: 92,
+                professors: ["Mehtap Evran Olgun", "Gamze Akkuş", "Tolga Köşeci", "Oğuz Kara", "Murat Sert"],
+                writtenFocus: "Baskılanmış TSH'a yaklaşım algoritması; Graves tanısı (TPO, TRAb, USG'de diffüz artmış kanlanma); PTU ve Metimazol yan etkileri (Agranülositoz, Hepatit); Sintigrafide homojen vs sıcak nodül vs düşük uptake.",
+                oralFocus: "Hipertiroidili genç kadın hasta vaka yönetimi (Önce gebelik dışla!); Subakut tiroiditte (De Quervain) antitiroid ilaç VERİLMEZ! (NSAİİ/Steroid verilir); Miksödem komasında Levotiroksin yanında IV Hidrokortizon verme şartı."
+            },
+            {
+                id: 4,
+                title: "Hemostaz Bozuklukları, Trombositopeni ve DIC",
+                branch: "Hematoloji",
+                tier: 1,
+                score: 90,
+                professors: ["Murat Sert", "Birol Güvenç", "Funda Tanrıkulu", "Emel Gürkan", "Oğuz Kara", "Mehmet Ali Uçar"],
+                writtenFocus: "Primer vs Sekonder hemostaz klinik farkları; ITP tedavisi ve TPO reseptör agonistleri; TTP pentadı (MAHA, Trombositopeni, Ateş, Nörolojik, Renal) ve ADAMTS-13; DIC tanı laboratuvarı (PT/aPTT uzamış, Fibrinojen düşük, D-dimer yüksek).",
+                oralFocus: "Trombositopeni saptanınca İLK YAPILACAK İŞ: Periferik yayma ile EDTA pıhtılaşması (Psödotrombositopeni) dışlamak!; TTP'de Trombosit transfüzyonu KONTRENDİKEDİR! (Plazmaferez yapılır); Gebede aPTT uzamasına yaklaşım."
+            },
+            {
+                id: 5,
+                title: "Akut/Kronik Böbrek Yetmezliği ve Elektrolitler",
+                branch: "Nefroloji",
+                tier: 1,
+                score: 88,
+                professors: ["Mustafa Balal", "Bülent Kaya", "Neslihan Hoca", "İpek Türk", "Ertuğrul Bayram", "Tamer Tetiker"],
+                writtenFocus: "Prerenal ABY vs ATN ayırıcı tanı indeksleri (FENa <%1 vs >%1, İdrar Na <10 vs >20, BUN/Cr); ABY vs KBY ayrım kriterleri; Hiperkalemi EKG değişim sırası; Acil Diyaliz Endikasyonları (AEIOU).",
+                oralFocus: "Hiperkalemide (K>6.5) İLK YAPILACAK İŞ: Kalbi korumak için Kalsiyum Glukonat vermek!; KBY'de böbrek boyutunun küçülmediği 5 hastalık (Diyabet, Amiloidoz, Polikistik, Hidronefroz, Malignite); Hiponatremi övolüm/hipervolüm ayırıcı tanısı."
+            },
+            {
+                id: 6,
+                title: "Siroz, Portal HT, Asit ve GİS Kanamaları",
+                branch: "Gastroenteroloji",
+                tier: 1,
+                score: 85,
+                professors: ["Ümit Karaoğullarından", "Mustafa Balal", "Kaniye Aydın", "Oğuz Kara", "Emel Gürkan", "İbrahim Hoca"],
+                writtenFocus: "Child-Pugh skorlama parametreleri (Bilirubin, Albümin, INR, Asit, Ensefalopati); SAAG formülü ve ≥1.1 g/dL cutoff değeri; Spontan Bakteriyel Peritonit kriteri (PMNL ≥250/mm³); Rockall ve Blatchford skorları.",
+                oralFocus: "Üst GİS kanaması ile gelen hastada İLK YAPILACAK İŞ: Hemodinamik resüsitasyon (2 geniş damar yolu, İzotonik)! Endoskopi acil stabilizasyon sonrası yapılır; Varis kanamasında hedef Hb 7-8 g/dL tutulur (fazla transfüzyon kanatır!)."
+            },
+            {
+                id: 7,
+                title: "SLE (Lupus) ve Sistemik Vaskülitler",
+                branch: "Romatoloji",
+                tier: 2,
+                score: 78,
+                professors: ["Didem Arslan", "Oğuz Kara", "İpek Türk", "Süleyman Özbek", "Kaniye Aydın", "Murat Sert"],
+                writtenFocus: "SLICC tanı kriterleri; Damar çapına göre vaskülit sınıflaması; ANCA ilişkili vaskülitler (GPA/Wegener, MPA, Churg-Strauss); PAN tanı özellikleri (HBV ilişkisi, Mikroanevrizmalar, Renal kriz).",
+                oralFocus: "Temporal (Dev Hücreli) Arteritte görme kaybı riski varsa biyopsi BEKLENMEDEN derhal yüksek doz Steroid başlanır!; PAN'da Glomerülonefrit ve Akciğer tutulumu OLMADIĞINI bilmek; SLE malar raşının nazolabial sulkusu koruması."
+            },
+            {
+                id: 8,
+                title: "Hipertansiyon ve Sürrenal Kitleler (İnsidentaloma)",
+                branch: "Endokrinoloji",
+                tier: 2,
+                score: 75,
+                professors: ["Saime Paydaş", "Tamer Tetiker", "Gamze Akkuş", "Mehtap Evran", "Ertuğrul Bayram"],
+                writtenFocus: "Sekonder HT nedenleri (Renal arter stenozu, Conn, Cushing, Feokromasitoma); Feokromasitoma %10'lar kuralı; Cushing tarama testleri (1 mg DSDT <1.8 cut-off); Antihipertansif yan etkileri ve kontrendikasyonları.",
+                oralFocus: "Feokromasitomada ameliyat öncesi ÖNCE ALFA-BLOKÖR, sonra Beta-blokör başlanır (Tek başına Beta verilirse öldürücü hipertansif kriz gelişir!); Bilateral Renal Arter Stenozunda ACEİ/ARB KONTRENDİKEDİR!"
+            },
+            {
+                id: 9,
+                title: "Ödem Mekanizmaları ve Proteinüri / Nefrotik Sendrom",
+                branch: "Nefroloji",
+                tier: 2,
+                score: 72,
+                professors: ["Hüseyin T. Özer", "Tamer Tetiker", "İpek Türk", "Tolga Köşeci"],
+                writtenFocus: "Starling hipotezi parametreleri; Nefrotik (>3.5g/gün) vs Nefritik sendrom laboratuvar farkları; Hipoalbüminemi yapan organ yetmezlikleri; Proteinüri tipleri (Glomerüler, Tübüler, Taşma).",
+                oralFocus: "Pitting (Gode bırakan) vs Non-pitting ödem ayırıcı tanısı (Hipotiroidide mukopolisakkarit birikimiyle gode bırakmayan ödem olur); Nefrotik sendromlu hastada tromboemboli aciliyeti (Antitrombin III kaybı)."
+            },
+            {
+                id: 10,
+                title: "Hematolojik Maligniteler ve Polisitemia Vera",
+                branch: "Hematoloji",
+                tier: 2,
+                score: 70,
+                professors: ["Emel Gürkan", "Oğuz Kara", "Birol Güvenç", "Funda Tanrıkulu"],
+                writtenFocus: "Polisitemia Vera JAK2 mutasyonu ve EPO düşüklüğü; KML t(9;22) BCR-ABL proteini; KLL Smudge cells ve Rai evrelemesi; Hodgkin Reed-Sternberg hücresi ve ABVD rejimi.",
+                oralFocus: "KML ile İnfeksiyöz Lökomoid Reaksiyon ayrımı (LAP skoru KML'de düşük, Lökomoid reaksiyonda yüksektir); PV'de sıcak banyo sonrası kaşıntı (Akuajenik pruritus) sorgulaması; Febril Nötropeni acil yönetimi."
+            },
+            {
+                id: 11,
+                title: "Artritler (Mono/Poliartrit) ve Behçet Hastalığı",
+                branch: "Romatoloji",
+                tier: 2,
+                score: 68,
+                professors: ["Süleyman Özbek", "İpek Türk", "Hüseyin T. Özer", "Didem Arslan"],
+                writtenFocus: "Akut monoartrit ayırıcı tanısı (Septik, Gut, Psödogut); İnflamatuvar vs Mekanik bel ağrısı tablosu; Behçet hastalığı uluslararası tanı kriterleri ve Paterji testi.",
+                oralFocus: "Akut tek eklem şişliğinde İLK DIŞLANACAK ACİL TABLO: Septik Artrit! (Derhal eklem ponksiyonu yapılır); Gut krizinde Allopürinol BAŞLANMAZ/KESİLMEZ! (Akut atakta NSAİİ veya Kolşisin verilir)."
+            },
+            {
+                id: 12,
+                title: "Solid Tumörler ve Onkolojik Aciller",
+                branch: "Gastroenteroloji",
+                tier: 2,
+                score: 65,
+                professors: ["Berksoy Şahin", "Oğuz Kara"],
+                writtenFocus: "Meme Ca moleküler alt tipleri (Luminal A/B, HER2+, Triple Negatif); Kolon kanseri evreleme ve MSI-H immünoterapi yanıtı; Tümör Lizis Sendromu elektrolit paneli (Hiper K, Hiper P, Hiper Ürik asit, HİPO Kalsiyum).",
+                oralFocus: "Febril nötropenik hastada MASCC skoru ve ilk 1 saat içinde Antipsödomonal Beta-laktam başlanması; Tümör lizis sendromunda kalsiyum düşüklüğünün nedeni (Fosfatın kalsiyumu bağlayıp çökertmesi)."
+            },
+            {
+                id: 13,
+                title: "Hiperprolaktinemi ve Hipofiz Adenomları",
+                branch: "Endokrinoloji",
+                tier: 3,
+                score: 55,
+                professors: ["Mehtap Evran Olgun", "Gamze Akkuş"],
+                writtenFocus: "Prolaktin yüksekliği nedenleri (Fizyolojik, İlaçlar, Sap basısı, Adenom); Prolaktin düzeyine göre tanı olasılıkları tablosu (>250 ng/mL genellikle prolaktinoma).",
+                oralFocus: "Hook (Kanca) etkisi: Çok büyük adenom olmasına rağmen PRL hafif yüksek gelirse numune dilüe edilip tekrar çalışılır; Makroprolaktinemi (PEG ile çöktürme); Prolaktinomanın ilk tedavisi cerrahi değil Medikaldir (Kabergolin)."
+            },
+            {
+                id: 14,
+                title: "Kronik Diyare, İBH ve Malabsorbsiyon",
+                branch: "Gastroenteroloji",
+                tier: 3,
+                score: 50,
+                professors: ["Ümit Karaoğullarından", "Mustafa Balal"],
+                writtenFocus: "Osmotik vs Sekretuar diyare dışkı anyon açığı hesabı; Çölyak serolojisi (Anti-tTG IgA, Endomizyum Ab); Crohn vs Ülseratif Kolit patoloji ve tutulum farkları.",
+                oralFocus: "Sağ alt kadran ağrısı + B12 vitamini eksikliği saptanan hastada Terminal İleum tutulumu (Crohn hastalığı, İleoçekal Tüberküloz, Lenfoma) düşünülmesi."
+            },
+            {
+                id: 15,
+                title: "İnflamatuvar Kas Hastalıkları (Miyozitler)",
+                branch: "Romatoloji",
+                tier: 3,
+                score: 45,
+                professors: ["Süleyman Özbek", "Didem Arslan"],
+                writtenFocus: "Dermatomiyozit vs Polimiyozit biyopsi farkı (Perimisyal vs Endomisyal); Gottron papülleri ve Heliotrop raş; Paraneoplastik riski.",
+                oralFocus: "Kas güçsüzlüğü ve CK yüksekliğinde EMG iğnesi yapılmadan ÖNCE kan örneği alınmalıdır (EMG kas hasarı yapıp CK'yı bozabilir); Polimiyaljia Romatika'da kas gücü kaybı OLMADIĞINI bilmek."
+            },
+            {
+                id: 16,
+                title: "Yoğun Bakım, Koma ve Transfüzyon İlkeleri",
+                branch: "Nefroloji",
+                tier: 3,
+                score: 40,
+                professors: ["Mustafa Balal", "Oğuz Kara", "Birol Güvenç"],
+                writtenFocus: "Glasgow Koma Skalası (GKS) puanlaması; Akut Hemolitik Transfüzyon Reaksiyonu bulguları; Kan ürünlerinin ısıtılma endikasyonları.",
+                oralFocus: "Koma ile gelen hastada İLK YAPILACAK İŞ: ABCDE stabilizasyonu, parmak ucu kan şekeri bakmak ve Hipoglisemi dışlamak!; Travma şüphesi olan komada Ense Sertliği BAKILMAZ!"
+            }
+        ];
+
+        const redlinesData = [
+            { id: 1, branch: "Endokrin", text: "Gebelikte ve emziren kadında Oral Antidiyabetik (OAD) ilaçlar KESİNLİKLE KONTRENDİKEDİR! Medikal tedavi gerekiyorsa tek seçenek İNSÜLİNDİR.", tag: "ÖLÇÜLÜR HATA" },
+            { id: 2, branch: "Endokrin", text: "DKA tedavisinde rutin Bikarbonat verilmez! Yalnızca pH < 7.0 ise verilir. Kan şekeri 200 mg/dL altına indiğinde insülin kesilmez, hipoglisemiyi önlemek için sıvıya %5 Dekstroz eklenir.", tag: "ACİL PROTOKOL" },
+            { id: 3, branch: "Endokrin", text: "Anemi, KBY, Talasemi, Hemoglobinopati veya Hemolizi olan hastalarda HbA1c BAKILMAZ/GÜVENİLMEZ! Eritrosit ömrü değiştiği için kan şekeri takibi veya Fruktozamin kullanılır.", tag: "LABORATUVAR" },
+            { id: 4, branch: "Endokrin", text: "Feokromasitomada biyopsi ve iyotlu kontrast KESİNLİKLE KONTRENDİKEDİR! Ameliyat öncesi hazırlıkta ÖNCE Alfa-blokör, SONRA Beta-blokör verilir. Sıra şaşarsa fatal hipertansif kriz gelişir.", tag: "HAYATİ RİSK" },
+            { id: 5, branch: "Endokrin", text: "Subakut Tiroiditte (De Quervain) Antitiroid (PTU/Metimazol) KESİNLİKLE VERİLMEZ! Ağrılı tiroidit folikül yıkımıdır, hormon sentezi artışı değildir. Tedavide NSAİİ veya Steroid verilir.", tag: "YANLIŞ TEDAVİ" },
+            { id: 6, branch: "Endokrin", text: "Miksödem komasında yüksek doz Levotiroksin ile birlikte eşlik edebilecek sürrenal yetmezliği önlemek için KESİNLİKLE IV Hidrokortizon eklenmelidir.", tag: "KOMA PROTOKOLÜ" },
+            { id: 7, branch: "Nefroloji", text: "Bilateral Renal Arter Stenozunda ACE İnhibitörü veya ARB KESİNLİKLE KONTRENDİKEDİR! İlaç başlandıktan sonra Serum Kreatinin >%30 artarsa stenoz düşünülmelidir.", tag: "KONTRENDİKASYON" },
+            { id: 8, branch: "Nefroloji", text: "Hiperkalemide (K > 6.5 mEq/L veya EKG'de sivri T) İLK YAPILACAK İŞ: Kalp kasını stabilize etmek için %10 Kalsiyum Glukonat IV vermektir. (Potasyumu düşürmez, ritim bozukluğunu önler).", tag: "İLK ADIM" },
+            { id: 9, branch: "Nefroloji", text: "KBY'de böbrek boyutunun KÜÇÜLMEDİĞİ 5 durum: Diyabetik Nefropati, Amiloidoz, Polikistik Böbrek Hastalığı, Hidronefroz ve Malign İnfiltrasyonlar.", tag: "SÖZLÜ FAVORİSİ" },
+            { id: 10, branch: "Nefroloji", text: "Hiperkalsemi tedavisinde hasta yeterince hidrate edilmeden (%0.9 SF verilmeden) KESİNLİKLE Furosemid (Diüretik) VERİLMEZ! Önce hidrasyon, sonra diürez yapılır.", tag: "TEDAVİ SIRASI" },
+            { id: 11, branch: "Hematoloji", text: "Megaloblastik anemide B12 eksikliği dışlanmadan veya düzeltilmeden TEK BAŞINA FOLİK ASİT VERİLMEZ! Anemi düzelir fakat kalıcı nörolojik hasar (Subakut Kombine Dejenerasyon) hızlanır.", tag: "NÖROLOJİK TEHLİKE" },
+            { id: 12, branch: "Hematoloji", text: "Yaşlı erkekte veya postmenopozal kadında Demir Eksikliği Anemisi saptandığında ilk iş GİS Malignitesi (özellikle Sağ Kolon Kanseri) dışlamaktır. Kolonoskopi & Gastroskopi şarttır.", tag: "ONKOLOJİK ALARM" },
+            { id: 13, branch: "Hematoloji", text: "TTP'de Trombosit Transfüzyonu KESİNLİKLE KONTRENDİKEDİR! Yaygın mikrotrombozu ve organ infarktını azdırır. Hayat kurtarıcı tedavi acil Plazmaferezdir (PEX).", tag: "ÖLÇÜLÜR HATA" },
+            { id: 14, branch: "Hematoloji", text: "TTP vs DIC ayrımı Koagülasyon testleriyle yapılır: TTP'de PT/aPTT ve Fibrinojen NORMALDİR. DIC'te PT/aPTT uzamış, Fibrinojen düşüktür.", tag: "AYIRICI TANI" },
+            { id: 15, branch: "Romatoloji", text: "Temporal (Dev Hücreli) Arterit şüphesi olan ve görme bulanıklığı bulunan 50 yaş üstü hastada Temporal Arter Biyopsisi sonucu BEKLENMEDEN derhal yüksek doz Yatak Başı Steroid başlanır!", tag: "KÖRLÜK RİSKİ" },
+            { id: 16, branch: "Romatoloji", text: "Akut tek eklem şişliğinde (Akut Monoartrit) ilk olarak dışlanması gereken acil durum SEPTİK ARTRİTTİR. Tanı için eklem ponksiyonu zorunludur.", tag: "ACİL ARTRİT" },
+            { id: 17, branch: "Romatoloji", text: "PAN (Poliarteritis Nodoza) Akciğerleri TUTMAZ ve Glomerülonefrit YAPMAZ! Böbrekte arkuat arterleri tutarak renovasküler hipertansiyon yapar.", tag: "İSTİSNA KURAL" },
+            { id: 18, branch: "Gastro/Onko", text: "Sirozlu hastada Varis Kanamasında aşırı kan transfüzyonu yapmak portal basıncı artırıp kanamayı şiddetlendirir. Transfüzyonda hedef Hb: 7-8 g/dL (%27-28 Hct) tutulmalıdır.", tag: "TRANSFÜZYON HEDEFİ" },
+            { id: 19, branch: "Gastro/Onko", text: "Asitli siroz hastasında tanısal parasentezde Asit PMNL (Nötrofil) sayısı ≥ 250/mm³ ise Spontan Bakteriyel Peritonit (SBP) kabul edilir ve derhal 3. kuşak Sefalosporin başlanır.", tag: "INFEKSİYON ALARMI" },
+            { id: 20, branch: "Gastro/Onko", text: "Febril Nötropenide ateş çıktığında kültürler alındıktan sonra İLK 1 SAAT İÇİNDE ampirik IV Antipsödomonal Beta-Laktam antibiyotik başlanmalıdır.", tag: "ONKOLOJİK ACİL" }
+        ];
+
+        const professorsData = [
+            {
+                name: "Prof. Dr. Gamze Akkuş & Mehtap Evran",
+                branch: "Endokrinoloji",
+                petTopics: ["Hipertiroidili Hastaya Yaklaşım", "Graves & Antitiroid Yan Etkileri", "Diyabet Tanı Algoritmaları"],
+                style: "Sözlüde klinik senaryo verirler ('28 yaş kadın saç dökülmesi ve çarpıntıyla geldi'). Direkt tanı atlamanızı istemezler. Adım adım gebelik testi, TSH, fT4, T3, antikor ve USG sırasını saymanızı beklerler."
+            },
+            {
+                name: "Prof. Dr. Tamer Tetiker",
+                branch: "Endokrin & HT",
+                petTopics: ["Sekonder Hipertansiyon Nedenleri", "Diyabetik Nefropati Mogensen Evreleri", "Ödem Fizyopatolojisi"],
+                style: "Fizyopatoloji deşmeyi çok sever. Söylediğiniz her bilginin altındaki mekanizmayı sorar ('Hipertiroidi neden sistolik, hipotiroidi neden diyastolik HT yapar?')."
+            },
+            {
+                name: "Prof. Dr. Murat Sert & Birol Güvenç",
+                branch: "Hematoloji",
+                petTopics: ["Periferik Yayma İncelemesi", "TTP vs DIC Ayırıcı Tanısı", "Trombositopeni Yönetimi"],
+                style: "Laboratuvar sonucu verip yorumlatırlar. Trombositopenide 'İlk iş periferik yayma yapıp EDTA pıhtısını dışlarım' demeyen öğrenciye zayıf not verirler."
+            },
+            {
+                name: "Prof. Dr. Emel Gürkan & Funda Tanrıkulu",
+                branch: "Hematoloji",
+                petTopics: ["Anemilerde Ayırıcı Tanı", "B12 ve Folat Emilim Fizyolojisi", "KML LAP Skoru"],
+                style: "Anemi tablolarını (DEA, Talasemi, KHA) ezbere bilmenizi ve B12 vermeden Folat vermenin nörolojik tehlikesini anlatmanızı isterler."
+            },
+            {
+                name: "Prof. Dr. Mustafa Balal & İpek Türk",
+                branch: "Nefroloji",
+                petTopics: ["Hiperkalemi EKG ve Acil Tedavisi", "ABY vs KBY Ayrımı", "Lupus Nefriti"],
+                style: "Acil elektrolit vakalarında ilk basamak tedavi sırasını (Kalsiyum Glukonat) tam ve eksiksiz söylemenizi şart koşarlar."
+            },
+            {
+                name: "Prof. Dr. Süleyman Özbek & Didem Arslan",
+                branch: "Romatoloji",
+                petTopics: ["Akut Monoartrit / Septik Artrit", "SLE SLICC Kriterleri", "Temporal Arterit Aciliyeti"],
+                style: "Eklemi şiş hasta görünce Septik Artriti dışlamadan konuşmaya başlayan öğrenciyi uyarırlar. Temporal arteritte görme kaybı vurgusuna dikkat ederler."
+            },
+            {
+                name: "Prof. Dr. Ümit Karaoğullarından & Oğuz Kara",
+                branch: "Gastroenteroloji & Onko",
+                petTopics: ["Siroz Dekompansasyon Bulguları", "SAAG ve Asit Analizi", "Üst GİS Kanaması Resüsitasyonu"],
+                style: "Sirozlu hastada ilk değerlendirme ve GİS kanamasında endoskopiden önce hemodinamik stabilizasyon yapılacağını vurgulamanızı beklerler."
+            }
+        ];
+
+        let frequencyChartInstance = null;
+        let checkedRedlines = JSON.parse(localStorage.getItem('dahiliye_checked_redlines') || '[]');
+
+        // Initialize App on DOM Load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTopics(topicsData);
+            renderKarsilastirma('all');
+            renderRedlines('all');
+            renderProfessors();
+            initChart();
+            updateRedlineProgress();
+        });
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-600', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-600', 'font-medium');
+            });
+
+            document.getElementById(tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-600', 'font-medium');
+            activeBtn.classList.add('border-indigo-600', 'text-indigo-600', 'font-semibold');
+
+            if (tabId === 'tab-frekans' && frequencyChartInstance) {
+                setTimeout(() => frequencyChartInstance.resize(), 50);
+            }
+        }
+
+        // Render Topics in Tab 1
+        function renderTopics(data) {
+            const grid = document.getElementById('topicsGrid');
+            grid.innerHTML = '';
+
+            data.forEach(topic => {
+                const tierBadge = topic.tier === 1 
+                    ? `<span class="px-2 py-0.5 text-xs font-bold rounded-full bg-red-100 text-red-700 border border-red-200">🔥 1. Kademe</span>`
+                    : topic.tier === 2
+                    ? `<span class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-700 border border-amber-200">⚡ 2. Kademe</span>`
+                    : `<span class="px-2 py-0.5 text-xs font-bold rounded-full bg-blue-100 text-blue-700 border border-blue-200">📌 3. Kademe</span>`;
+
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">${topic.branch}</span>
+                            ${tierBadge}
+                        </div>
+                        <h4 class="text-base font-bold text-slate-900 mb-3">${topic.title}</h4>
+                        
+                        <div class="space-y-3 text-xs">
+                            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                                <span class="font-bold text-indigo-700 block mb-1">📝 Yazılı Sınav Odak:</span>
+                                <p class="text-slate-600">${topic.writtenFocus}</p>
+                            </div>
+                            <div class="bg-amber-50/60 p-2.5 rounded-lg border border-amber-100">
+                                <span class="font-bold text-amber-800 block mb-1">🗣️ Sözlü Sınav Odak & Yaklaşım:</span>
+                                <p class="text-slate-700">${topic.oralFocus}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span class="truncate max-w-[200px]">👨‍⚕️ ${topic.professors.join(', ')}</span>
+                        <span class="font-bold text-slate-700">Puan: ${topic.score}/100</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Filter Tier in Tab 1
+        function filterTier(tier) {
+            document.querySelectorAll('.tier-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            });
+
+            const activeBtn = document.getElementById(`btn-tier-${tier}`);
+            activeBtn.classList.remove('bg-slate-100', 'text-slate-700');
+            activeBtn.classList.add('bg-slate-800', 'text-white');
+
+            if (tier === 'all') {
+                renderTopics(topicsData);
+            } else {
+                const filtered = topicsData.filter(t => t.tier === parseInt(tier));
+                renderTopics(filtered);
+            }
+        }
+
+        // Initialize Chart.js
+        function initChart() {
+            const ctx = document.getElementById('frequencyChart').getContext('2d');
+            const sortedData = [...topicsData].sort((a, b) => b.score - a.score);
+
+            const labels = sortedData.map(d => d.title.length > 25 ? d.title.substring(0, 25) + '...' : d.title);
+            const scores = sortedData.map(d => d.score);
+            const backgroundColors = sortedData.map(d => 
+                d.tier === 1 ? '#ef4444' : d.tier === 2 ? '#f59e0b' : '#3b82f6'
+            );
+
+            frequencyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Soru Ağırlık Puanı',
+                        data: scores,
+                        backgroundColor: backgroundColors,
+                        borderRadius: 6,
+                        barThickness: 14
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => sortedData[items[0].dataIndex].title,
+                                label: (item) => ` Ağırlık Puanı: ${item.raw} / 100`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { size: 10 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, weight: '500' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Side-by-Side Comparison in Tab 2
+        function renderKarsilastirma(branch) {
+            const container = document.getElementById('karsilastirmaList');
+            container.innerHTML = '';
+
+            const filtered = branch === 'all' 
+                ? topicsData 
+                : topicsData.filter(t => t.branch.includes(branch));
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm";
+                card.innerHTML = `
+                    <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+                        <span class="text-sm font-bold">${item.title}</span>
+                        <span class="text-xs bg-slate-700 px-2 py-0.5 rounded text-slate-200">${item.branch}</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                        <div class="p-4 bg-slate-50/50">
+                            <h5 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2 flex items-center gap-1">
+                                <span>📝</span> Yazılı Sınavda Ne Sorulur? (Spot & Tablo)
+                            </h5>
+                            <p class="text-xs text-slate-700 leading-relaxed">${item.writtenFocus}</p>
+                        </div>
+                        <div class="p-4 bg-amber-50/30">
+                            <h5 class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2 flex items-center gap-1">
+                                <span>🗣️</span> Sözlü Sınavda Ne Sorulur? (Vaka & Algoritma)
+                            </h5>
+                            <p class="text-xs text-slate-800 leading-relaxed font-medium">${item.oralFocus}</p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterKarsilastirma() {
+            const val = document.getElementById('karsilastirmaBranchFilter').value;
+            renderKarsilastirma(val);
+        }
+
+        // Render Redlines Checklist in Tab 3
+        function renderRedlines(branch) {
+            const container = document.getElementById('redlinesContainer');
+            container.innerHTML = '';
+
+            const filtered = branch === 'all' 
+                ? redlinesData 
+                : redlinesData.filter(r => r.branch === branch);
+
+            filtered.forEach(item => {
+                const isChecked = checkedRedlines.includes(item.id);
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border transition flex items-start gap-3 ${isChecked ? 'bg-emerald-50/60 border-emerald-200' : 'bg-white border-slate-200 hover:border-red-200'}`;
+                
+                card.innerHTML = `
+                    <input type="checkbox" onchange="toggleRedline(${item.id})" ${isChecked ? 'checked' : ''} class="mt-1 h-4 w-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-red-100 text-red-800">${item.tag}</span>
+                            <span class="text-xs font-semibold text-slate-400">• ${item.branch}</span>
+                        </div>
+                        <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed ${isChecked ? 'line-through text-slate-500' : ''}">${item.text}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleRedline(id) {
+            if (checkedRedlines.includes(id)) {
+                checkedRedlines = checkedRedlines.filter(i => i !== id);
+            } else {
+                checkedRedlines.push(id);
+            }
+            localStorage.setItem('dahiliye_checked_redlines', JSON.stringify(checkedRedlines));
+            updateRedlineProgress();
+            
+            // Re-render current filter state
+            const currentFilterBtn = document.querySelector('.redline-filter-btn.bg-slate-800');
+            const filterText = currentFilterBtn ? currentFilterBtn.innerText : 'Tümü';
+            const branchMap = { 'Endokrin': 'Endokrin', 'Nefro': 'Nefroloji', 'Hema': 'Hematoloji', 'Romato': 'Romatoloji', 'Gastro/Onko': 'Gastro/Onko' };
+            renderRedlines(branchMap[filterText] || 'all');
+        }
+
+        function updateRedlineProgress() {
+            const total = redlinesData.length;
+            const count = checkedRedlines.length;
+            const percent = Math.round((count / total) * 100);
+            
+            const progressBar = document.getElementById('redlineProgress');
+            const progressText = document.getElementById('redlineProgressText');
+            
+            if (progressBar && progressText) {
+                progressBar.style.width = `${percent}%`;
+                progressText.innerText = `${count} / ${total} (%${percent})`;
+            }
+        }
+
+        function filterRedlines(branch) {
+            document.querySelectorAll('.redline-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            event.target.classList.remove('bg-slate-100', 'text-slate-700');
+            event.target.classList.add('bg-slate-800', 'text-white');
+
+            renderRedlines(branch);
+        }
+
+        // Render Professors in Tab 4
+        function renderProfessors() {
+            const grid = document.getElementById('hocaGrid');
+            grid.innerHTML = '';
+
+            professorsData.forEach(hoca => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-sm font-bold text-slate-900">${hoca.name}</h4>
+                            <span class="text-[10px] bg-slate-100 text-slate-600 font-semibold px-2 py-0.5 rounded">${hoca.branch}</span>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <span class="text-[11px] font-bold text-slate-400 block mb-1 uppercase tracking-wider">Favori Soru Konuları:</span>
+                            <div class="flex flex-wrap gap-1">
+                                ${hoca.petTopics.map(t => `<span class="px-2 py-0.5 text-[11px] bg-amber-50 text-amber-800 border border-amber-100 rounded">${t}</span>`).join('')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 block mb-1 uppercase tracking-wider">Sözlü Sınav Tarzı & İpucu:</span>
+                            <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">${hoca.style}</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Global Search Functionality
+        function handleGlobalSearch() {
+            const query = document.getElementById('globalSearch').value.toLowerCase().trim();
+            if (!query) {
+                renderTopics(topicsData);
+                renderKarsilastirma('all');
+                renderRedlines('all');
+                return;
+            }
+
+            // Filter Topics
+            const filteredTopics = topicsData.filter(t => 
+                t.title.toLowerCase().includes(query) ||
+                t.writtenFocus.toLowerCase().includes(query) ||
+                t.oralFocus.toLowerCase().includes(query) ||
+                t.professors.some(p => p.toLowerCase().includes(query))
+            );
+            renderTopics(filteredTopics);
+
+            // Filter Redlines
+            const filteredRedlines = redlinesData.filter(r => r.text.toLowerCase().includes(query));
+            const container = document.getElementById('redlinesContainer');
+            container.innerHTML = '';
+            filteredRedlines.forEach(item => {
+                const isChecked = checkedRedlines.includes(item.id);
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border transition flex items-start gap-3 ${isChecked ? 'bg-emerald-50/60 border-emerald-200' : 'bg-white border-slate-200'}`;
+                card.innerHTML = `
+                    <input type="checkbox" onchange="toggleRedline(${item.id})" ${isChecked ? 'checked' : ''} class="mt-1 h-4 w-4 text-emerald-600">
+                    <div class="flex-1">
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-red-100 text-red-800 mb-1 inline-block">${item.tag}</span>
+                        <p class="text-xs md:text-sm text-slate-800 font-medium leading-relaxed">${item.text}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
