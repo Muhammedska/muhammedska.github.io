@@ -1,1766 +1,885 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lucky Wheel.</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        /* Swiss Editorial / Bauhaus Design Tokens */
-        :root {
-            --bg-paper: #F5F4F0;
-            --surface-white: #FFFFFF;
-            --surface-muted: #EAE8E1;
-            --ink-black: #111111;
-            --ink-secondary: #525252;
-            --ink-muted: #737373;
-            --border-strong: #111111;
-            --border-subtle: #D4D2CA;
-            --bauhaus-red: #D92B2B;
-            --bauhaus-blue: #1D4ED8;
-            --bauhaus-yellow: #EAB308;
-            --bauhaus-green: #15803D;
-            --radius-sm: 4px;
-            --radius-md: 8px;
-            --shadow-hard: 4px 4px 0px #111111;
-            --shadow-hard-sm: 2px 2px 0px #111111;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--bg-paper);
-            color: var(--ink-black);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            line-height: 1.45;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* Header */
-        .app-header {
-            background-color: var(--surface-white);
-            border-bottom: 2px solid var(--border-strong);
-            padding: 1rem 1.5rem;
-            position: sticky;
-            top: 0;
-            z-index: 30;
-        }
-
-        .header-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-        }
-
-        .brand-group {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .bauhaus-mark {
-            display: grid;
-            grid-template-columns: repeat(2, 12px);
-            grid-template-rows: repeat(2, 12px);
-            gap: 2px;
-        }
-
-        .bauhaus-mark span:nth-child(1) { background: var(--bauhaus-red); border-radius: 50%; }
-        .bauhaus-mark span:nth-child(2) { background: var(--ink-black); }
-        .bauhaus-mark span:nth-child(3) { background: var(--bauhaus-blue); }
-        .bauhaus-mark span:nth-child(4) { background: var(--bauhaus-yellow); border-radius: 0 0 12px 0; }
-
-        .app-title {
-            font-size: 1.5rem;
-            font-weight: 900;
-            letter-spacing: -0.04em;
-            text-transform: uppercase;
-            user-select: none;
-            color: var(--ink-black);
-        }
-
-        #secretTriggerDot {
-            color: var(--bauhaus-red);
-            cursor: default;
-        }
-
-        .header-controls {
-            display: flex;
-            align-items: center;
-            gap: 0.625rem;
-        }
-
-        /* Swiss Buttons */
-        .btn {
-            font-family: inherit;
-            font-weight: 700;
-            font-size: 0.8125rem;
-            padding: 0.55rem 0.9rem;
-            border: 2px solid var(--border-strong);
-            border-radius: var(--radius-sm);
-            background-color: var(--surface-white);
-            color: var(--ink-black);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
-            box-shadow: var(--shadow-hard-sm);
-            user-select: none;
-        }
-
-        .btn:hover:not(:disabled) {
-            transform: translate(-1px, -1px);
-            box-shadow: 3px 3px 0px var(--ink-black);
-        }
-
-        .btn:active:not(:disabled) {
-            transform: translate(1px, 1px);
-            box-shadow: 1px 1px 0px var(--ink-black);
-        }
-
-        .btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-            box-shadow: none;
-        }
-
-        .btn-primary {
-            background-color: var(--bauhaus-red);
-            color: #FFFFFF;
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            background-color: #B91C1C;
-        }
-
-        .btn-blue {
-            background-color: var(--bauhaus-blue);
-            color: #FFFFFF;
-        }
-
-        .btn-blue:hover:not(:disabled) {
-            background-color: #1E40AF;
-        }
-
-        .btn-dark {
-            background-color: var(--ink-black);
-            color: #FFFFFF;
-        }
-
-        .btn-ghost {
-            border: 1.5px solid var(--border-subtle);
-            box-shadow: none;
-            background: transparent;
-            font-weight: 600;
-        }
-
-        .btn-ghost:hover:not(:disabled) {
-            border-color: var(--ink-black);
-            background: var(--surface-muted);
-            transform: none;
-            box-shadow: none;
-        }
-
-        /* Main Layout Grid */
-        .main-container {
-            max-width: 1200px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 1.75rem 1.5rem 2.5rem;
-            flex: 1;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 2rem;
-            align-items: start;
-        }
-
-        @media (min-width: 960px) {
-            .main-container {
-                grid-template-columns: 1.15fr 0.85fr;
-                gap: 2.5rem;
-                padding-top: 2.25rem;
-            }
-        }
-
-        /* Wheel Stage */
-        .wheel-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: var(--surface-white);
-            border: 2px solid var(--border-strong);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-hard);
-            padding: 2rem 1.25rem;
-        }
-
-        .wheel-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 440px;
-            aspect-ratio: 1 / 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .wheel-rim {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            border: 6px solid var(--ink-black);
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        .wheel-pointer {
-            position: absolute;
-            top: -14px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 20;
-            transform-origin: top center;
-            transition: transform 0.05s ease-out;
-            filter: drop-shadow(0 3px 0 rgba(17, 17, 17, 0.35));
-        }
-
-        #wheelCanvas {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            cursor: pointer;
-            display: block;
-        }
-
-        .center-hub-btn {
-            position: absolute;
-            z-index: 20;
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            background-color: var(--ink-black);
-            color: #FFFFFF;
-            border: 4px solid var(--surface-white);
-            outline: 3px solid var(--ink-black);
-            font-weight: 900;
-            font-size: 0.8125rem;
-            letter-spacing: 0.06em;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.12s ease, background-color 0.15s ease;
-        }
-
-        .center-hub-btn:hover:not(:disabled) {
-            background-color: var(--bauhaus-red);
-            transform: scale(1.06);
-        }
-
-        .center-hub-btn:active:not(:disabled) {
-            transform: scale(0.95);
-        }
-
-        .center-hub-btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .spin-cta-wrap {
-            margin-top: 1.75rem;
-            width: 100%;
-            max-width: 300px;
-        }
-
-        .spin-cta-btn {
-            width: 100%;
-            padding: 0.95rem 1.5rem;
-            font-size: 1rem;
-            font-weight: 900;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-
-        /* Right Column Panels */
-        .sidebar-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-        }
-
-        .panel-card {
-            background-color: var(--surface-white);
-            border: 2px solid var(--border-strong);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-hard);
-            padding: 1.25rem;
-        }
-
-        .panel-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 2px solid var(--border-strong);
-            padding-bottom: 0.75rem;
-            margin-bottom: 1rem;
-            gap: 0.5rem;
-        }
-
-        .panel-title {
-            font-size: 0.95rem;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-        }
-
-        .badge-count {
-            font-size: 0.75rem;
-            font-weight: 800;
-            padding: 0.2rem 0.6rem;
-            background-color: var(--bauhaus-yellow);
-            color: var(--ink-black);
-            border: 1.5px solid var(--ink-black);
-            border-radius: 999px;
-        }
-
-        /* Auto-elimination toggle row */
-        .setting-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background-color: var(--bg-paper);
-            border: 1.5px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 0.55rem 0.75rem;
-            margin-bottom: 0.9rem;
-            gap: 0.5rem;
-        }
-
-        .setting-label {
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--ink-black);
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 40px;
-            height: 22px;
-            flex-shrink: 0;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            inset: 0;
-            background-color: #CBD5E1;
-            border: 1.5px solid var(--ink-black);
-            border-radius: 999px;
-            transition: 0.2s;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 14px;
-            width: 14px;
-            left: 2px;
-            bottom: 2.5px;
-            background-color: var(--ink-black);
-            border-radius: 50%;
-            transition: 0.2s;
-        }
-
-        input:checked + .slider {
-            background-color: var(--bauhaus-green);
-        }
-
-        input:checked + .slider:before {
-            transform: translateX(18px);
-            background-color: #FFFFFF;
-        }
-
-        /* Forms & Inputs */
-        .add-form {
-            display: flex;
-            gap: 0.5rem;
-            margin-bottom: 0.65rem;
-        }
-
-        .text-input {
-            flex: 1;
-            min-width: 0;
-            font-family: inherit;
-            font-size: 0.875rem;
-            font-weight: 500;
-            padding: 0.55rem 0.75rem;
-            border: 2px solid var(--border-strong);
-            border-radius: var(--radius-sm);
-            background: var(--surface-white);
-            color: var(--ink-black);
-            outline: none;
-        }
-
-        .text-input:focus {
-            background-color: #FFFDF7;
-            border-color: var(--bauhaus-blue);
-        }
-
-        .bulk-toggle-link {
-            background: none;
-            border: none;
-            font-family: inherit;
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: var(--bauhaus-blue);
-            cursor: pointer;
-            padding: 0.2rem 0;
-            text-decoration: underline;
-            margin-bottom: 0.6rem;
-            display: inline-block;
-        }
-
-        .bulk-box {
-            margin-bottom: 0.85rem;
-            background: var(--bg-paper);
-            border: 1.5px solid var(--ink-black);
-            border-radius: var(--radius-sm);
-            padding: 0.65rem;
-        }
-
-        .bulk-textarea {
-            width: 100%;
-            font-family: inherit;
-            font-size: 0.8rem;
-            padding: 0.5rem;
-            border: 1.5px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            resize: vertical;
-            outline: none;
-            margin-bottom: 0.5rem;
-        }
-
-        .bulk-textarea:focus {
-            border-color: var(--ink-black);
-        }
-
-        /* Participant List */
-        .list-scroll {
-            max-height: 245px;
-            overflow-y: auto;
-            border: 1.5px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            background: var(--bg-paper);
-            padding: 0.35rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.3rem;
-        }
-
-        .list-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--surface-white);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 0.42rem 0.65rem;
-            font-size: 0.84rem;
-            font-weight: 600;
-        }
-
-        .list-item-left {
-            display: flex;
-            align-items: center;
-            gap: 0.55rem;
-            min-width: 0;
-        }
-
-        .color-swatch {
-            width: 11px;
-            height: 11px;
-            border-radius: 2px;
-            border: 1px solid var(--ink-black);
-            flex-shrink: 0;
-        }
-
-        .item-name {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .icon-del-btn {
-            background: none;
-            border: none;
-            color: var(--ink-muted);
-            font-weight: 800;
-            font-size: 0.85rem;
-            cursor: pointer;
-            padding: 0.15rem 0.4rem;
-            border-radius: 3px;
-        }
-
-        .icon-del-btn:hover {
-            color: var(--bauhaus-red);
-            background: #FEE2E2;
-        }
-
-        .panel-actions {
-            margin-top: 0.85rem;
-            padding-top: 0.75rem;
-            border-top: 1.5px solid var(--border-subtle);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            justify-content: space-between;
-        }
-
-        /* Winners History */
-        .history-list {
-            max-height: 160px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.35rem;
-        }
-
-        .history-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.45rem 0.65rem;
-            background-color: var(--bg-paper);
-            border-left: 4px solid var(--bauhaus-red);
-            border-radius: 2px;
-            font-size: 0.82rem;
-        }
-
-        .history-rank {
-            font-weight: 800;
-            color: var(--ink-secondary);
-            margin-right: 0.5rem;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .empty-note {
-            text-align: center;
-            font-size: 0.78rem;
-            color: var(--ink-muted);
-            padding: 1.1rem 0.5rem;
-        }
-
-        /* Footer */
-        .app-footer {
-            border-top: 2px solid var(--border-strong);
-            background-color: var(--surface-white);
-            padding: 0.9rem 1rem;
-            text-align: center;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--ink-secondary);
-            user-select: none;
-        }
-
-        #footerSecretZone {
-            cursor: default;
-        }
-
-        /* Modals */
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(17, 17, 17, 0.72);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 1rem;
-            z-index: 50;
-        }
-
-        .modal-backdrop.open {
-            display: flex;
-        }
-
-        .modal-box {
-            background: var(--surface-white);
-            border: 3px solid var(--ink-black);
-            border-radius: var(--radius-md);
-            box-shadow: 8px 8px 0px var(--ink-black);
-            width: 100%;
-            max-width: 440px;
-            padding: 1.75rem;
-            position: relative;
-        }
-
-        .winner-tag {
-            display: inline-block;
-            background: var(--bauhaus-yellow);
-            border: 1.5px solid var(--ink-black);
-            padding: 0.2rem 0.65rem;
-            font-size: 0.72rem;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            margin-bottom: 0.75rem;
-        }
-
-        .winner-name-big {
-            font-size: 2.1rem;
-            font-weight: 900;
-            line-height: 1.15;
-            letter-spacing: -0.03em;
-            color: var(--ink-black);
-            word-break: break-word;
-            margin: 0.5rem 0 0.75rem;
-        }
-
-        .eliminated-notice {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--bauhaus-green);
-            background: #DCFCE7;
-            border: 1px solid #86EFAC;
-            padding: 0.4rem 0.75rem;
-            border-radius: var(--radius-sm);
-            margin-bottom: 1.25rem;
-        }
-
-        .modal-actions {
-            display: flex;
-            gap: 0.65rem;
-        }
-
-        .modal-actions .btn {
-            flex: 1;
-            padding: 0.7rem 1rem;
-        }
-
-        /* Secret Admin Modal Specifics */
-        .secret-box {
-            max-width: 470px;
-            padding: 1.35rem;
-        }
-
-        .secret-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 2px solid var(--ink-black);
-            padding-bottom: 0.65rem;
-            margin-bottom: 1rem;
-        }
-
-        .secret-status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-weight: 900;
-            font-size: 0.9rem;
-            text-transform: uppercase;
-        }
-
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #9CA3AF;
-            border: 1.5px solid var(--ink-black);
-        }
-
-        .status-dot.active {
-            background: var(--bauhaus-green);
-        }
-
-        .rig-queue-box {
-            border: 1.5px solid var(--ink-black);
-            background: var(--bg-paper);
-            border-radius: var(--radius-sm);
-            padding: 0.45rem;
-            min-height: 72px;
-            max-height: 155px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.35rem;
-            margin-top: 0.4rem;
-        }
-
-        .rig-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--surface-white);
-            border: 1px solid var(--border-subtle);
-            padding: 0.35rem 0.55rem;
-            border-radius: 3px;
-            font-size: 0.8rem;
-            gap: 0.4rem;
-        }
-
-        .rig-order-badge {
-            background: var(--ink-black);
-            color: #FFFFFF;
-            font-size: 0.68rem;
-            font-weight: 800;
-            padding: 0.1rem 0.4rem;
-            border-radius: 2px;
-        }
-
-        .rig-controls {
-            display: flex;
-            align-items: center;
-            gap: 0.2rem;
-        }
-
-        .mini-btn {
-            border: 1px solid var(--border-subtle);
-            background: var(--bg-paper);
-            font-size: 0.7rem;
-            font-weight: 800;
-            padding: 0.15rem 0.4rem;
-            border-radius: 2px;
-            cursor: pointer;
-        }
-
-        .mini-btn:hover {
-            border-color: var(--ink-black);
-        }
-
-        /* Toast */
-        .toast {
-            position: fixed;
-            bottom: 1.25rem;
-            right: 1.25rem;
-            background: var(--ink-black);
-            color: #FFFFFF;
-            border: 2px solid var(--bauhaus-yellow);
-            padding: 0.65rem 1rem;
-            border-radius: var(--radius-sm);
-            font-size: 0.8125rem;
-            font-weight: 700;
-            box-shadow: var(--shadow-hard);
-            transform: translateY(150%);
-            opacity: 0;
-            transition: all 0.25s ease;
-            z-index: 60;
-        }
-
-        .toast.show {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        #confettiCanvas {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 55;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Wheel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F3EE;
+      --surface: #FFFFFF;
+      --surface-alt: #EAE8E0;
+      --ink: #111111;
+      --ink-muted: #5C5B57;
+      --border: #111111;
+      --accent-red: #D62828;
+      --accent-blue: #1D3557;
+      --accent-yellow: #F4A261;
+      --accent-green: #2A9D8F;
+      --radius: 6px;
+      --shadow: 4px 4px 0px #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .swiss-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .swiss-btn {
+      font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .swiss-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+    }
+
+    .swiss-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--border) !important;
+    }
+
+    .swiss-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .swiss-btn-primary {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      box-shadow: 3px 3px 0px var(--border);
+    }
+
+    .swiss-btn-primary:hover:not(:disabled) {
+      background: #B91C1C;
+    }
+
+    .swiss-btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 2px 2px 0px var(--border);
+    }
+
+    .swiss-btn-secondary:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .swiss-btn-dark {
+      background: var(--ink);
+      color: var(--surface);
+      box-shadow: 2px 2px 0px var(--ink-muted);
+    }
+
+    .swiss-input {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .swiss-input:focus {
+      outline: none;
+      background: #FFFDF7;
+    }
+
+    /* Pointer at top */
+    .pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid var(--accent-red);
+      filter: drop-shadow(0 3px 0 #111111);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .pointer::after {
+      content: '';
+      position: absolute;
+      top: -34px;
+      left: -6px;
+      width: 12px;
+      height: 12px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 50%;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CCC;
+      border: 2px solid var(--border);
+      transition: 0.2s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--ink);
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-green);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: #FFFFFF;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--surface-alt);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--ink);
+      border-radius: 3px;
+    }
+  </style>
 </head>
 <body>
 
-    <canvas id="confettiCanvas"></canvas>
-
-    <!-- Header -->
-    <header class="app-header">
-        <div class="header-inner">
-            <div class="brand-group">
-                <div class="bauhaus-mark" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span>
-                </div>
-                <h1 class="app-title">Lucky Wheel<span id="secretTriggerDot">.</span></h1>
-            </div>
-
-            <div class="header-controls">
-                <button type="button" id="soundToggleBtn" class="btn" title="Sesi Aç / Kapat">
-                    <span id="soundIcon">🔊</span>
-                    <span id="soundText">Ses Açık</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="main-container">
-        <!-- Left: Wheel Canvas -->
-        <section class="wheel-section">
-            <div class="wheel-wrapper">
-                <div class="wheel-rim"></div>
-
-                <!-- Top Pointer -->
-                <div class="wheel-pointer" id="wheelPointer">
-                    <svg width="38" height="44" viewBox="0 0 38 44" fill="none">
-                        <path d="M19 42L3 10C1.2 6.2 3.9 2 8.1 2H29.9C34.1 2 36.8 6.2 35 10L19 42Z" fill="#D92B2B" stroke="#111111" stroke-width="3"/>
-                        <circle cx="19" cy="11" r="4" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
-                    </svg>
-                </div>
-
-                <canvas id="wheelCanvas"></canvas>
-
-                <button type="button" id="centerSpinBtn" class="center-hub-btn" aria-label="Çarkı Çevir">
-                    ÇEVİR
-                </button>
-            </div>
-
-            <div class="spin-cta-wrap">
-                <button type="button" id="spinBtn" class="btn btn-primary spin-cta-btn">
-                    ÇARKI ÇEVİR
-                </button>
-            </div>
-        </section>
-
-        <!-- Right: Participant Management & Winners History -->
-        <aside class="sidebar-stack">
-            <!-- Active Participants Card -->
-            <div class="panel-card">
-                <div class="panel-header">
-                    <h2 class="panel-title">Katılımcılar</h2>
-                    <span id="participantCount" class="badge-count">0 Kişi</span>
-                </div>
-
-                <!-- Auto-elimination toggle (Default ON) -->
-                <div class="setting-bar">
-                    <label for="autoEliminateToggle" class="setting-label">
-                        Çekileni listeden otomatik çıkar
-                    </label>
-                    <label class="switch">
-                        <input type="checkbox" id="autoEliminateToggle" checked>
-                        <span class="slider"></span>
-                    </label>
-                </div>
-
-                <!-- Single Name Input -->
-                <form id="addForm" class="add-form">
-                    <input type="text" id="nameInput" class="text-input" placeholder="Katılımcı adı yazın..." autocomplete="off">
-                    <button type="submit" class="btn btn-dark">Ekle</button>
-                </form>
-
-                <!-- Bulk Paste Toggle -->
-                <button type="button" id="toggleBulkBtn" class="bulk-toggle-link">+ Toplu İsim Yapıştır (Satır veya Virgül)</button>
-                <div id="bulkArea" class="bulk-box hidden">
-                    <textarea id="bulkInput" class="bulk-textarea" rows="3" placeholder="İsimleri alt alta veya virgülle ayırarak yapıştırın..."></textarea>
-                    <div style="display: flex; justify-content: flex-end; gap: 0.4rem;">
-                        <button type="button" id="cancelBulkBtn" class="btn btn-ghost" style="padding: 0.35rem 0.65rem; font-size: 0.75rem;">İptal</button>
-                        <button type="button" id="addBulkBtn" class="btn btn-blue" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Listeye Aktar</button>
-                    </div>
-                </div>
-
-                <!-- Active List -->
-                <div id="participantList" class="list-scroll"></div>
-
-                <!-- List Tools -->
-                <div class="panel-actions">
-                    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                        <button type="button" id="shuffleBtn" class="btn btn-ghost" style="font-size: 0.75rem; padding: 0.4rem 0.65rem;">
-                            Karıştır
-                        </button>
-                        <button type="button" id="restoreAllBtn" class="btn btn-ghost" style="font-size: 0.75rem; padding: 0.4rem 0.65rem;">
-                            Listeyi Sıfırla
-                        </button>
-                    </div>
-                    <button type="button" id="clearAllBtn" class="btn btn-ghost" style="font-size: 0.75rem; padding: 0.4rem 0.65rem; color: var(--bauhaus-red);">
-                        Tümünü Sil
-                    </button>
-                </div>
-            </div>
-
-            <!-- Winners History Card -->
-            <div class="panel-card">
-                <div class="panel-header">
-                    <h2 class="panel-title">Çekilenler / Kazananlar</h2>
-                    <button type="button" id="clearHistoryBtn" class="btn btn-ghost" style="font-size: 0.7rem; padding: 0.25rem 0.5rem;">
-                        Geçmişi Temizle
-                    </button>
-                </div>
-                <div id="winnersHistoryList" class="history-list">
-                    <div class="empty-note">Henüz çekiliş yapılmadı.</div>
-                </div>
-            </div>
-        </aside>
-    </main>
-
-    <!-- Footer -->
-    <footer class="app-footer">
-        <span id="footerSecretZone">Lucky Wheel &copy; 2026</span>
-    </footer>
-
-    <!-- Winner Announcement Modal -->
-    <div id="winnerModal" class="modal-backdrop">
-        <div class="modal-box" style="text-align: center;">
-            <span class="winner-tag">Kazanan Belirlendi</span>
-            <div id="winnerNameDisplay" class="winner-name-big">-</div>
-            <div id="eliminatedStatusMsg" class="eliminated-notice">
-                İsim aktif listeden otomatik olarak çıkarıldı.
-            </div>
-            <div class="modal-actions">
-                <button type="button" id="undoRemoveBtn" class="btn btn-ghost hidden">Listeye Geri Al</button>
-                <button type="button" id="closeWinnerBtn" class="btn btn-primary">Devam Et</button>
-            </div>
-        </div>
+  <!-- Üst Başlık -->
+  <header class="border-b-2 border-[#111111] bg-white px-5 sm:px-8 py-4 flex justify-between items-center">
+    <div class="text-2xl font-black tracking-tight flex items-baseline select-none">
+      Lucky Wheel<span class="text-[#D62828]">.</span>
     </div>
-
-    <!-- Secret Rigged Control Panel (Hidden from normal UI) -->
-    <div id="secretAdminModal" class="modal-backdrop">
-        <div class="modal-box secret-box">
-            <div class="secret-header">
-                <div class="secret-status-pill">
-                    <span id="rigStatusDot" class="status-dot"></span>
-                    <span>Özel Kazanan Paneli</span>
-                </div>
-                <button type="button" id="closeSecretBtn" class="icon-del-btn" style="font-size: 1.1rem;">✕</button>
-            </div>
-
-            <!-- Rigged Mode Toggle -->
-            <div class="setting-bar" style="margin-bottom: 1rem;">
-                <div>
-                    <div class="setting-label">Özel Kazanan Modu (Hileli Mod)</div>
-                    <div style="font-size: 0.7rem; color: var(--ink-secondary);">Açıkken çark yalnızca sıradaki kişide durur</div>
-                </div>
-                <label class="switch">
-                    <input type="checkbox" id="rigEnabledToggle">
-                    <span class="slider"></span>
-                </label>
-            </div>
-
-            <!-- Add Target Winner from Active Participants -->
-            <div style="margin-bottom: 0.85rem;">
-                <label style="display: block; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; margin-bottom: 0.35rem;">
-                    Kalan Katılımcılardan Hedef Seç
-                </label>
-                <div style="display: flex; gap: 0.45rem;">
-                    <select id="rigSelectDropdown" class="text-input" style="font-size: 0.82rem; padding: 0.45rem 0.6rem;">
-                        <option value="">-- Katılımcı Seçin --</option>
-                    </select>
-                    <button type="button" id="addToRigQueueBtn" class="btn btn-blue" style="padding: 0.45rem 0.75rem; font-size: 0.78rem;">
-                        Sıraya Ekle
-                    </button>
-                </div>
-            </div>
-
-            <!-- Ordered Queue -->
-            <div style="margin-bottom: 1rem;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Kazanan Sırası</span>
-                    <button type="button" id="clearRigQueueBtn" class="bulk-toggle-link" style="margin: 0; color: var(--bauhaus-red);">Sırayı Temizle</button>
-                </div>
-                <div id="rigQueueList" class="rig-queue-box">
-                    <div class="empty-note">Sırada hedef yok (Rastgele döner)</div>
-                </div>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1.5px solid var(--border-subtle); padding-top: 0.75rem;">
-                <span style="font-size: 0.7rem; color: var(--ink-muted); font-weight: 600;">Kısayol: Ctrl + Shift + G</span>
-                <button type="button" id="saveSecretBtn" class="btn btn-dark">Kaydet ve Kapat</button>
-            </div>
-        </div>
+    <div class="text-xs font-mono text-[#5C5B57] uppercase tracking-wider">
+      Rastgele Seçim Aracı
     </div>
-
-    <!-- Toast Notification -->
-    <div id="toastBox" class="toast"></div>
-
-    <script>
-        (function () {
-            // --- INITIAL DATA & STATE ---
-            const defaultSampleParticipants = [
-                "Ahmet", "Ayşe", "Mehmet", "Zeynep", "Can", "Elif", "Burak", "Selin"
-            ];
-
-            let participants = [...defaultSampleParticipants];
-            // Snapshot of the full list before eliminations so "Listeyi Sıfırla" can restore everyone
-            let initialRosterSnapshot = [...defaultSampleParticipants];
-            let winnersHistory = [];
-            let autoEliminate = true;
-
-            // Secret rigged configuration
-            const secretConfig = {
-                enabled: false,
-                queue: []
-            };
-
-            let currentAngle = 0;
-            let isSpinning = false;
-            let lastDrawnWinner = null;
-            let lastDrawnWasRemoved = false;
-            let soundEnabled = true;
-            let lastTickSlice = -1;
-
-            // High-contrast Swiss / Bauhaus slice palette
-            const bauhausPalette = [
-                "#D92B2B", // Bauhaus Red
-                "#1D4ED8", // Bauhaus Blue
-                "#EAB308", // Bauhaus Yellow
-                "#15803D", // Editorial Green
-                "#1E293B", // Deep Slate
-                "#EA580C", // Vermilion Orange
-                "#0F766E", // Teal
-                "#6D28D9"  // Royal Violet
-            ];
-
-            // --- DOM REFERENCES ---
-            const wheelCanvas = document.getElementById("wheelCanvas");
-            const ctx = wheelCanvas.getContext("2d");
-            const spinBtn = document.getElementById("spinBtn");
-            const centerSpinBtn = document.getElementById("centerSpinBtn");
-            const wheelPointer = document.getElementById("wheelPointer");
-
-            const autoEliminateToggle = document.getElementById("autoEliminateToggle");
-            const addForm = document.getElementById("addForm");
-            const nameInput = document.getElementById("nameInput");
-            const participantList = document.getElementById("participantList");
-            const participantCount = document.getElementById("participantCount");
-            const shuffleBtn = document.getElementById("shuffleBtn");
-            const restoreAllBtn = document.getElementById("restoreAllBtn");
-            const clearAllBtn = document.getElementById("clearAllBtn");
-
-            const toggleBulkBtn = document.getElementById("toggleBulkBtn");
-            const bulkArea = document.getElementById("bulkArea");
-            const bulkInput = document.getElementById("bulkInput");
-            const addBulkBtn = document.getElementById("addBulkBtn");
-            const cancelBulkBtn = document.getElementById("cancelBulkBtn");
-
-            const winnersHistoryList = document.getElementById("winnersHistoryList");
-            const clearHistoryBtn = document.getElementById("clearHistoryBtn");
-
-            const winnerModal = document.getElementById("winnerModal");
-            const winnerNameDisplay = document.getElementById("winnerNameDisplay");
-            const eliminatedStatusMsg = document.getElementById("eliminatedStatusMsg");
-            const undoRemoveBtn = document.getElementById("undoRemoveBtn");
-            const closeWinnerBtn = document.getElementById("closeWinnerBtn");
-
-            const soundToggleBtn = document.getElementById("soundToggleBtn");
-            const soundIcon = document.getElementById("soundIcon");
-            const soundText = document.getElementById("soundText");
-
-            // Secret Panel Elements
-            const secretAdminModal = document.getElementById("secretAdminModal");
-            const closeSecretBtn = document.getElementById("closeSecretBtn");
-            const saveSecretBtn = document.getElementById("saveSecretBtn");
-            const rigEnabledToggle = document.getElementById("rigEnabledToggle");
-            const rigStatusDot = document.getElementById("rigStatusDot");
-            const rigSelectDropdown = document.getElementById("rigSelectDropdown");
-            const addToRigQueueBtn = document.getElementById("addToRigQueueBtn");
-            const rigQueueList = document.getElementById("rigQueueList");
-            const clearRigQueueBtn = document.getElementById("clearRigQueueBtn");
-            const secretTriggerDot = document.getElementById("secretTriggerDot");
-            const footerSecretZone = document.getElementById("footerSecretZone");
-
-            // --- CRYPTO RANDOM HELPER ---
-            function getCryptoRandomFloat() {
-                if (window.crypto && window.crypto.getRandomValues) {
-                    const array = new Uint32Array(1);
-                    window.crypto.getRandomValues(array);
-                    return array[0] / (0xFFFFFFFF + 1);
-                }
-                return Math.random();
-            }
-
-            // --- WEB AUDIO API SYNTHESIZER ---
-            let audioCtx = null;
-
-            function ensureAudioContext() {
-                if (!audioCtx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContext) audioCtx = new AudioContext();
-                }
-                if (audioCtx && audioCtx.state === "suspended") {
-                    audioCtx.resume();
-                }
-            }
-
-            function playTickSound() {
-                if (!soundEnabled) return;
-                try {
-                    ensureAudioContext();
-                    if (!audioCtx) return;
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = "triangle";
-                    osc.frequency.setValueAtTime(580, audioCtx.currentTime);
-                    osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.035);
-
-                    gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
-
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start();
-                    osc.stop(audioCtx.currentTime + 0.04);
-                } catch (e) {}
-            }
-
-            function playWinSound() {
-                if (!soundEnabled) return;
-                try {
-                    ensureAudioContext();
-                    if (!audioCtx) return;
-                    const notes = [523.25, 659.25, 783.99, 1046.50];
-                    notes.forEach((freq, idx) => {
-                        const osc = audioCtx.createOscillator();
-                        const gain = audioCtx.createGain();
-                        osc.type = "sine";
-                        const start = audioCtx.currentTime + idx * 0.1;
-                        osc.frequency.setValueAtTime(freq, start);
-
-                        gain.gain.setValueAtTime(0.18, start);
-                        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
-
-                        osc.connect(gain);
-                        gain.connect(audioCtx.destination);
-                        osc.start(start);
-                        osc.stop(start + 0.44);
-                    });
-                } catch (e) {}
-            }
-
-            // --- TOAST MESSAGE ---
-            let toastTimer = null;
-            function showToast(message) {
-                const toast = document.getElementById("toastBox");
-                toast.textContent = message;
-                toast.classList.add("show");
-                clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => {
-                    toast.classList.remove("show");
-                }, 2400);
-            }
-
-            // --- CANVAS RENDERING ---
-            function resizeWheelCanvas() {
-                const container = wheelCanvas.parentElement;
-                const dpr = window.devicePixelRatio || 1;
-                const size = container.clientWidth;
-                wheelCanvas.width = size * dpr;
-                wheelCanvas.height = size * dpr;
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                drawWheel();
-            }
-
-            function drawWheel() {
-                const size = wheelCanvas.clientWidth;
-                const center = size / 2;
-                const radius = center - 5;
-
-                ctx.clearRect(0, 0, size, size);
-
-                if (participants.length === 0) {
-                    ctx.beginPath();
-                    ctx.arc(center, center, radius, 0, Math.PI * 2);
-                    ctx.fillStyle = "#EAE8E1";
-                    ctx.fill();
-                    ctx.fillStyle = "#525252";
-                    ctx.font = "800 15px Inter, sans-serif";
-                    ctx.textAlign = "center";
-                    ctx.textBaseline = "middle";
-                    ctx.fillText("LİSTEDE KİMSE KALMADI", center, center);
-                    return;
-                }
-
-                const count = participants.length;
-                const arcSize = (Math.PI * 2) / count;
-
-                for (let i = 0; i < count; i++) {
-                    const startAngle = currentAngle + i * arcSize;
-                    const endAngle = startAngle + arcSize;
-                    const fillColor = bauhausPalette[i % bauhausPalette.length];
-
-                    // Slice fill
-                    ctx.beginPath();
-                    ctx.moveTo(center, center);
-                    ctx.arc(center, center, radius, startAngle, endAngle);
-                    ctx.closePath();
-                    ctx.fillStyle = fillColor;
-                    ctx.fill();
-
-                    // Crisp Bauhaus divider line
-                    ctx.lineWidth = count > 24 ? 1 : 2.5;
-                    ctx.strokeStyle = "#111111";
-                    ctx.stroke();
-
-                    // Label text
-                    ctx.save();
-                    ctx.translate(center, center);
-                    ctx.rotate(startAngle + arcSize / 2);
-
-                    ctx.textAlign = "right";
-                    ctx.textBaseline = "middle";
-                    // High contrast text: dark ink on yellow slice, crisp white on others
-                    ctx.fillStyle = fillColor === "#EAB308" ? "#111111" : "#FFFFFF";
-
-                    const fontSize = Math.max(10, Math.min(18, Math.floor(235 / count)));
-                    ctx.font = `800 ${fontSize}px Inter, sans-serif`;
-
-                    let label = participants[i];
-                    const maxTextWidth = radius * 0.62;
-                    if (ctx.measureText(label).width > maxTextWidth) {
-                        while (label.length > 1 && ctx.measureText(label + "…").width > maxTextWidth) {
-                            label = label.slice(0, -1);
-                        }
-                        label += "…";
-                    }
-
-                    ctx.fillText(label, radius - 22, 0);
-                    ctx.restore();
-                }
-
-                // Perimeter pins
-                for (let i = 0; i < count; i++) {
-                    const pinAngle = currentAngle + i * arcSize;
-                    const px = center + Math.cos(pinAngle) * (radius - 7);
-                    const py = center + Math.sin(pinAngle) * (radius - 7);
-                    ctx.beginPath();
-                    ctx.arc(px, py, 3, 0, Math.PI * 2);
-                    ctx.fillStyle = "#FFFFFF";
-                    ctx.fill();
-                    ctx.lineWidth = 1.2;
-                    ctx.strokeStyle = "#111111";
-                    ctx.stroke();
-                }
-            }
-
-            function getSliceIndexAtPointer(angle) {
-                const count = participants.length;
-                if (count === 0) return -1;
-                const arcSize = (Math.PI * 2) / count;
-                const pointerAngle = Math.PI * 1.5; // 12 o'clock
-                const normalized = ((pointerAngle - angle) % (Math.PI * 2) + (Math.PI * 2)) % (Math.PI * 2);
-                return Math.floor(normalized / arcSize) % count;
-            }
-
-            // --- SYNCHRONIZE RIGGED QUEUE WITH ACTIVE PARTICIPANTS ---
-            function syncRigQueueWithActiveParticipants() {
-                // Remove any names in the rigged queue that no longer exist in active participants
-                secretConfig.queue = secretConfig.queue.filter(queuedName =>
-                    participants.some(p => p.trim().toLowerCase() === queuedName.trim().toLowerCase())
-                );
-                renderRigQueue();
-                updateSecretDropdown();
-            }
-
-            // --- SPIN LOGIC ---
-            function spinWheel() {
-                if (isSpinning) return;
-                if (participants.length === 0) {
-                    showToast("Çarkta çevrilecek kimse kalmadı.");
-                    return;
-                }
-                if (participants.length === 1) {
-                    // Single remaining participant draws directly with celebration
-                    const soleWinner = participants[0];
-                    handleSpinCompletion(0, soleWinner);
-                    return;
-                }
-
-                isSpinning = true;
-                spinBtn.disabled = true;
-                centerSpinBtn.disabled = true;
-
-                const count = participants.length;
-                const arcSize = (Math.PI * 2) / count;
-
-                // Clean stale names from rigged queue before deciding target
-                syncRigQueueWithActiveParticipants();
-
-                let targetIndex = -1;
-                if (secretConfig.enabled && secretConfig.queue.length > 0) {
-                    const nextTargetName = secretConfig.queue[0];
-                    const foundIndex = participants.findIndex(
-                        p => p.trim().toLowerCase() === nextTargetName.trim().toLowerCase()
-                    );
-                    if (foundIndex !== -1) {
-                        targetIndex = foundIndex;
-                    }
-                }
-
-                const startAngle = currentAngle % (Math.PI * 2);
-                const extraFullSpins = (6 + Math.floor(getCryptoRandomFloat() * 4)) * (Math.PI * 2);
-                let finalTargetAngle = 0;
-
-                if (targetIndex !== -1) {
-                    // Land naturally inside targetIndex slice (22% to 78% across the slice width)
-                    const naturalVariance = (0.22 + getCryptoRandomFloat() * 0.56) * arcSize;
-                    const desiredAngle = (Math.PI * 1.5) - (targetIndex * arcSize + naturalVariance);
-                    const normalizedDesired = ((desiredAngle % (Math.PI * 2)) + (Math.PI * 2)) % (Math.PI * 2);
-
-                    let delta = normalizedDesired - startAngle;
-                    if (delta <= 0) delta += Math.PI * 2;
-
-                    finalTargetAngle = currentAngle + extraFullSpins + delta;
-                } else {
-                    // Genuine cryptographic random angle
-                    const randomOffset = getCryptoRandomFloat() * (Math.PI * 2);
-                    finalTargetAngle = currentAngle + extraFullSpins + randomOffset;
-                }
-
-                const duration = 5000;
-                const startTime = performance.now();
-                const initialAngle = currentAngle;
-
-                function animate(now) {
-                    const elapsed = now - startTime;
-                    const progress = Math.min(elapsed / duration, 1);
-                    const easeOut = 1 - Math.pow(1 - progress, 4);
-
-                    currentAngle = initialAngle + (finalTargetAngle - initialAngle) * easeOut;
-
-                    const activeSlice = getSliceIndexAtPointer(currentAngle);
-                    if (activeSlice !== lastTickSlice) {
-                        lastTickSlice = activeSlice;
-                        playTickSound();
-                        wheelPointer.style.transform = "translateX(-50%) rotate(-15deg)";
-                        setTimeout(() => {
-                            wheelPointer.style.transform = "translateX(-50%) rotate(0deg)";
-                        }, 45);
-                    }
-
-                    drawWheel();
-
-                    if (progress < 1) {
-                        requestAnimationFrame(animate);
-                    } else {
-                        currentAngle = finalTargetAngle;
-                        isSpinning = false;
-                        spinBtn.disabled = false;
-                        centerSpinBtn.disabled = false;
-
-                        const winningIndex = getSliceIndexAtPointer(currentAngle);
-                        const winnerName = participants[winningIndex];
-                        handleSpinCompletion(winningIndex, winnerName);
-                    }
-                }
-
-                requestAnimationFrame(animate);
-            }
-
-            // --- HANDLE WINNER DRAW & AUTO-ELIMINATION ---
-            function handleSpinCompletion(winningIndex, winnerName) {
-                lastDrawnWinner = winnerName;
-
-                // Record in winners history
-                winnersHistory.push(winnerName);
-                renderWinnersHistory();
-
-                // Remove front item from secret rigged queue if it matches the winner
-                if (secretConfig.queue.length > 0 &&
-                    secretConfig.queue[0].trim().toLowerCase() === winnerName.trim().toLowerCase()) {
-                    secretConfig.queue.shift();
-                }
-
-                // Auto-eliminate winner from active participants if enabled
-                if (autoEliminate && winningIndex >= 0 && winningIndex < participants.length) {
-                    participants.splice(winningIndex, 1);
-                    lastDrawnWasRemoved = true;
-                } else {
-                    lastDrawnWasRemoved = false;
-                }
-
-                // Keep secret queue synchronized with remaining participants
-                syncRigQueueWithActiveParticipants();
-
-                // Immediately re-render participant list and redraw wheel without the winner
-                renderParticipants();
-                showWinnerModal(winnerName, lastDrawnWasRemoved);
-            }
-
-            // --- WINNER MODAL & CONFETTI ---
-            function showWinnerModal(name, wasAutoRemoved) {
-                winnerNameDisplay.textContent = name;
-
-                if (wasAutoRemoved) {
-                    eliminatedStatusMsg.textContent = "İsim aktif listeden otomatik olarak çıkarıldı.";
-                    eliminatedStatusMsg.classList.remove("hidden");
-                    undoRemoveBtn.classList.remove("hidden");
-                } else {
-                    eliminatedStatusMsg.classList.add("hidden");
-                    undoRemoveBtn.classList.add("hidden");
-                }
-
-                winnerModal.classList.add("open");
-                playWinSound();
-                launchConfetti();
-            }
-
-            function hideWinnerModal() {
-                winnerModal.classList.remove("open");
-            }
-
-            function launchConfetti() {
-                const cCanvas = document.getElementById("confettiCanvas");
-                const cCtx = cCanvas.getContext("2d");
-                cCanvas.width = window.innerWidth;
-                cCanvas.height = window.innerHeight;
-
-                const pieces = [];
-                for (let i = 0; i < 95; i++) {
-                    pieces.push({
-                        x: Math.random() * cCanvas.width,
-                        y: Math.random() * cCanvas.height - cCanvas.height,
-                        w: 7 + Math.random() * 6,
-                        h: 7 + Math.random() * 6,
-                        color: bauhausPalette[i % bauhausPalette.length],
-                        vx: (Math.random() - 0.5) * 3.5,
-                        vy: 3 + Math.random() * 4.5,
-                        rot: Math.random() * 360,
-                        vRot: (Math.random() - 0.5) * 9
-                    });
-                }
-
-                let frame = 0;
-                function renderConfetti() {
-                    cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
-                    pieces.forEach(p => {
-                        p.x += p.vx;
-                        p.y += p.vy;
-                        p.rot += p.vRot;
-                        cCtx.save();
-                        cCtx.translate(p.x, p.y);
-                        cCtx.rotate((p.rot * Math.PI) / 180);
-                        cCtx.fillStyle = p.color;
-                        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-                        cCtx.restore();
-                    });
-                    frame++;
-                    if (frame < 145) {
-                        requestAnimationFrame(renderConfetti);
-                    } else {
-                        cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
-                    }
-                }
-                renderConfetti();
-            }
-
-            // --- PARTICIPANT & HISTORY UI RENDERING ---
-            function renderParticipants() {
-                participantCount.textContent = `${participants.length} Kişi`;
-                participantList.innerHTML = "";
-
-                if (participants.length === 0) {
-                    participantList.innerHTML = `<div class="empty-note">Aktif listede kimse kalmadı. Yeni isim ekleyin veya "Listeyi Sıfırla"ya basın.</div>`;
-                } else {
-                    participants.forEach((name, idx) => {
-                        const row = document.createElement("div");
-                        row.className = "list-item";
-                        const swatchColor = bauhausPalette[idx % bauhausPalette.length];
-                        row.innerHTML = `
-                            <div class="list-item-left">
-                                <span class="color-swatch" style="background-color: ${swatchColor};"></span>
-                                <span class="item-name">${escapeHtml(name)}</span>
-                            </div>
-                            <button type="button" data-idx="${idx}" class="icon-del-btn remove-item-btn" title="Listeden Çıkar">✕</button>
-                        `;
-                        participantList.appendChild(row);
-                    });
-                }
-
-                updateSecretDropdown();
-                drawWheel();
-            }
-
-            function renderWinnersHistory() {
-                winnersHistoryList.innerHTML = "";
-                if (winnersHistory.length === 0) {
-                    winnersHistoryList.innerHTML = `<div class="empty-note">Henüz çekiliş yapılmadı.</div>`;
-                    return;
-                }
-
-                winnersHistory.forEach((winner, index) => {
-                    const row = document.createElement("div");
-                    row.className = "history-row";
-                    row.innerHTML = `
-                        <div>
-                            <span class="history-rank">#${index + 1}</span>
-                            <strong>${escapeHtml(winner)}</strong>
-                        </div>
-                        <span style="font-size: 0.7rem; color: var(--ink-muted); font-weight: 700;">Çekildi</span>
-                    `;
-                    winnersHistoryList.appendChild(row);
-                });
-                winnersHistoryList.scrollTop = winnersHistoryList.scrollHeight;
-            }
-
-            function escapeHtml(str) {
-                const div = document.createElement("div");
-                div.textContent = str;
-                return div.innerHTML;
-            }
-
-            // --- SECRET RIGGED PANEL LOGIC ---
-            function openSecretPanel() {
-                syncRigQueueWithActiveParticipants();
-                rigEnabledToggle.checked = secretConfig.enabled;
-                updateRigStatusIndicator();
-                secretAdminModal.classList.add("open");
-            }
-
-            function closeSecretPanel() {
-                secretAdminModal.classList.remove("open");
-            }
-
-            function updateRigStatusIndicator() {
-                if (rigEnabledToggle.checked) {
-                    rigStatusDot.classList.add("active");
-                } else {
-                    rigStatusDot.classList.remove("active");
-                }
-            }
-
-            function updateSecretDropdown() {
-                const prevVal = rigSelectDropdown.value;
-                rigSelectDropdown.innerHTML = `<option value="">-- Kalan Katılımcılardan Seçin --</option>`;
-                participants.forEach(p => {
-                    const opt = document.createElement("option");
-                    opt.value = p;
-                    opt.textContent = p;
-                    rigSelectDropdown.appendChild(opt);
-                });
-                if (participants.includes(prevVal)) {
-                    rigSelectDropdown.value = prevVal;
-                }
-            }
-
-            function renderRigQueue() {
-                rigQueueList.innerHTML = "";
-                if (secretConfig.queue.length === 0) {
-                    rigQueueList.innerHTML = `<div class="empty-note">Sırada hedef yok (Rastgele döner)</div>`;
-                    return;
-                }
-
-                secretConfig.queue.forEach((name, index) => {
-                    const item = document.createElement("div");
-                    item.className = "rig-item";
-                    item.innerHTML = `
-                        <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0;">
-                            <span class="rig-order-badge">${index + 1}. Tur</span>
-                            <span class="item-name" style="font-weight: 700;">${escapeHtml(name)}</span>
-                        </div>
-                        <div class="rig-controls">
-                            <button type="button" data-action="up" data-qidx="${index}" class="mini-btn" title="Yukarı Taşı">↑</button>
-                            <button type="button" data-action="down" data-qidx="${index}" class="mini-btn" title="Aşağı Taşı">↓</button>
-                            <button type="button" data-action="del" data-qidx="${index}" class="mini-btn" style="color: var(--bauhaus-red);" title="Kaldır">✕</button>
-                        </div>
-                    `;
-                    rigQueueList.appendChild(item);
-                });
-            }
-
-            // --- EVENT LISTENERS ---
-            spinBtn.addEventListener("click", spinWheel);
-            centerSpinBtn.addEventListener("click", spinWheel);
-            wheelCanvas.addEventListener("click", spinWheel);
-
-            autoEliminateToggle.addEventListener("change", () => {
-                autoEliminate = autoEliminateToggle.checked;
-                showToast(autoEliminate ? "Çekilenler otomatik çıkarılacak." : "Çekilenler listede kalacak.");
-            });
-
-            addForm.addEventListener("submit", (e) => {
-                e.preventDefault();
-                const val = nameInput.value.trim();
-                if (!val) return;
-                participants.push(val);
-                initialRosterSnapshot.push(val);
-                nameInput.value = "";
-                renderParticipants();
-            });
-
-            participantList.addEventListener("click", (e) => {
-                const btn = e.target.closest(".remove-item-btn");
-                if (!btn || isSpinning) return;
-                const idx = parseInt(btn.getAttribute("data-idx"), 10);
-                participants.splice(idx, 1);
-                syncRigQueueWithActiveParticipants();
-                renderParticipants();
-            });
-
-            shuffleBtn.addEventListener("click", () => {
-                if (isSpinning || participants.length < 2) return;
-                for (let i = participants.length - 1; i > 0; i--) {
-                    const j = Math.floor(getCryptoRandomFloat() * (i + 1));
-                    [participants[i], participants[j]] = [participants[j], participants[i]];
-                }
-                renderParticipants();
-                showToast("Aktif liste karıştırıldı.");
-            });
-
-            restoreAllBtn.addEventListener("click", () => {
-                if (isSpinning) return;
-                if (initialRosterSnapshot.length === 0) {
-                    showToast("Geri yüklenecek kayıtlı liste yok.");
-                    return;
-                }
-                participants = [...initialRosterSnapshot];
-                syncRigQueueWithActiveParticipants();
-                renderParticipants();
-                showToast("Tüm katılımcılar listeye geri yüklendi.");
-            });
-
-            clearAllBtn.addEventListener("click", () => {
-                if (isSpinning) return;
-                participants = [];
-                initialRosterSnapshot = [];
-                syncRigQueueWithActiveParticipants();
-                renderParticipants();
-                showToast("Liste tamamen temizlendi.");
-            });
-
-            clearHistoryBtn.addEventListener("click", () => {
-                winnersHistory = [];
-                renderWinnersHistory();
-                showToast("Çekilenler geçmişi temizlendi.");
-            });
-
-            // Bulk Paste
-            toggleBulkBtn.addEventListener("click", () => {
-                bulkArea.classList.toggle("hidden");
-            });
-
-            cancelBulkBtn.addEventListener("click", () => {
-                bulkArea.classList.add("hidden");
-                bulkInput.value = "";
-            });
-
-            addBulkBtn.addEventListener("click", () => {
-                const entries = bulkInput.value
-                    .split(/[\r\n,]+/)
-                    .map(s => s.trim())
-                    .filter(Boolean);
-                if (entries.length > 0) {
-                    participants.push(...entries);
-                    initialRosterSnapshot.push(...entries);
-                    bulkInput.value = "";
-                    bulkArea.classList.add("hidden");
-                    renderParticipants();
-                    showToast(`${entries.length} katılımcı eklendi.`);
-                }
-            });
-
-            // Winner Modal Buttons
-            closeWinnerBtn.addEventListener("click", hideWinnerModal);
-
-            undoRemoveBtn.addEventListener("click", () => {
-                if (lastDrawnWinner && lastDrawnWasRemoved) {
-                    participants.push(lastDrawnWinner);
-                    lastDrawnWasRemoved = false;
-                    renderParticipants();
-                    showToast(`${lastDrawnWinner} listeye geri alındı.`);
-                }
-                hideWinnerModal();
-            });
-
-            // Sound Toggle
-            soundToggleBtn.addEventListener("click", () => {
-                soundEnabled = !soundEnabled;
-                soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
-                soundText.textContent = soundEnabled ? "Ses Açık" : "Ses Kapalı";
-            });
-
-            // --- SECRET TRIGGERS (Desktop Shortcut & Triple Tap) ---
-            window.addEventListener("keydown", (e) => {
-                if (e.ctrlKey && e.shiftKey && (e.key === "G" || e.key === "g")) {
-                    e.preventDefault();
-                    if (secretAdminModal.classList.contains("open")) {
-                        closeSecretPanel();
-                    } else {
-                        openSecretPanel();
-                    }
-                }
-            });
-
-            function bindTripleTrigger(el) {
-                let taps = 0;
-                let timer = null;
-                el.addEventListener("click", () => {
-                    taps++;
-                    clearTimeout(timer);
-                    if (taps >= 3) {
-                        taps = 0;
-                        openSecretPanel();
-                    } else {
-                        timer = setTimeout(() => {
-                            taps = 0;
-                        }, 600);
-                    }
-                });
-            }
-
-            bindTripleTrigger(secretTriggerDot);
-            bindTripleTrigger(footerSecretZone);
-
-            // Secret Panel Controls
-            rigEnabledToggle.addEventListener("change", () => {
-                secretConfig.enabled = rigEnabledToggle.checked;
-                updateRigStatusIndicator();
-            });
-
-            addToRigQueueBtn.addEventListener("click", () => {
-                const chosen = rigSelectDropdown.value;
-                if (!chosen) return;
-                secretConfig.queue.push(chosen);
-                secretConfig.enabled = true;
-                rigEnabledToggle.checked = true;
-                updateRigStatusIndicator();
-                renderRigQueue();
-            });
-
-            rigQueueList.addEventListener("click", (e) => {
-                const btn = e.target.closest(".mini-btn");
-                if (!btn) return;
-                const action = btn.getAttribute("data-action");
-                const idx = parseInt(btn.getAttribute("data-qidx"), 10);
-
-                if (action === "del") {
-                    secretConfig.queue.splice(idx, 1);
-                } else if (action === "up" && idx > 0) {
-                    [secretConfig.queue[idx - 1], secretConfig.queue[idx]] = [secretConfig.queue[idx], secretConfig.queue[idx - 1]];
-                } else if (action === "down" && idx < secretConfig.queue.length - 1) {
-                    [secretConfig.queue[idx + 1], secretConfig.queue[idx]] = [secretConfig.queue[idx], secretConfig.queue[idx + 1]];
-                }
-                renderRigQueue();
-            });
-
-            clearRigQueueBtn.addEventListener("click", () => {
-                secretConfig.queue = [];
-                renderRigQueue();
-            });
-
-            closeSecretBtn.addEventListener("click", closeSecretPanel);
-            saveSecretBtn.addEventListener("click", () => {
-                secretConfig.enabled = rigEnabledToggle.checked;
-                closeSecretPanel();
-            });
-
-            // --- INITIALIZATION ---
-            window.addEventListener("resize", resizeWheelCanvas);
-            window.onload = function () {
-                resizeWheelCanvas();
-                renderParticipants();
-                renderWinnersHistory();
-            };
-        })();
-    </script>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+    <!-- Sol Sütun: Çark -->
+    <section class="lg:col-span-7 swiss-card p-6 sm:p-8 flex flex-col items-center justify-center relative">
+      <div id="wheelWrapper" class="relative w-full max-w-[440px] aspect-square my-3 flex items-center justify-center select-none">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" class="w-full h-full block rounded-full border-[3px] border-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.12)]"></canvas>
+        <button id="centerHub" type="button" class="absolute w-[60px] h-[60px] bg-[#111111] text-white border-[3px] border-white rounded-full flex items-center justify-center font-extrabold text-xs tracking-wider cursor-pointer shadow-[0_0_0_2px_#111111] z-10 active:scale-95 transition-transform">
+          ÇEVİR
+        </button>
+      </div>
+
+      <button id="spinBtn" type="button" class="swiss-btn swiss-btn-primary text-base sm:text-lg px-9 py-3.5 uppercase tracking-wide mt-4">
+        Çarkı Çevir
+      </button>
+    </section>
+
+    <!-- Sağ Sütun: Kontroller -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- Katılımcılar Kartı -->
+      <section class="swiss-card p-5 sm:p-6">
+        <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b-2 border-[#111111]">
+          <h2 class="text-base font-extrabold uppercase tracking-wider">Katılımcılar</h2>
+          <span id="countBadge" class="bg-[#F4A261] text-[#111111] border-[1.5px] border-[#111111] font-mono text-xs font-bold px-2.5 py-0.5 rounded-full">
+            9
+          </span>
+        </div>
+
+        <!-- Otomatik Çıkar Anahtarı -->
+        <div class="flex items-center justify-between bg-[#EAE8E0] px-3.5 py-2.5 border-[1.5px] border-[#111111] rounded-[6px] mb-3.5 text-sm font-semibold">
+          <label for="autoRemoveToggle" class="cursor-pointer select-none">Çekileni listeden otomatik çıkar</label>
+          <label class="switch">
+            <input type="checkbox" id="autoRemoveToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Tekli İsim Ekleme -->
+        <div class="flex gap-2 mb-3">
+          <input type="text" id="nameInput" placeholder="Katılımcı adı yazın..." autocomplete="off" class="swiss-input w-full px-3 py-2 text-sm font-medium" />
+          <button type="button" id="addBtn" class="swiss-btn swiss-btn-dark px-4 py-2 text-sm shrink-0">Ekle</button>
+        </div>
+
+        <!-- Toplu İsim Yapıştır -->
+        <button type="button" id="bulkToggleBtn" class="text-xs text-[#1D3557] font-bold underline mb-2.5 inline-block cursor-pointer">
+          + Toplu İsim Yapıştır (Satır veya Virgül)
+        </button>
+        <div id="bulkArea" class="hidden flex-col gap-2 mb-3.5">
+          <textarea id="bulkInput" rows="3" placeholder="Her satıra bir isim veya virgülle ayırarak yazın..." class="swiss-input w-full p-2.5 text-sm"></textarea>
+          <button type="button" id="bulkAddBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs self-end">Listeye Aktar</button>
+        </div>
+
+        <!-- Katılımcı Listesi -->
+        <div id="participantList" class="max-h-60 overflow-y-auto border-[1.5px] border-[#111111] rounded-[6px] bg-[#F4F3EE] divide-y divide-[#D5D3CA]"></div>
+
+        <!-- Liste Alt Butonları -->
+        <div class="flex flex-wrap items-center gap-2 mt-3.5">
+          <button type="button" id="shuffleBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs">Karıştır</button>
+          <button type="button" id="resetBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs">Listeyi Sıfırla</button>
+          <button type="button" id="clearBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs ml-auto text-[#D62828]">Tümünü Sil</button>
+        </div>
+      </section>
+
+      <!-- Çekilenler / Kazananlar Kartı -->
+      <section class="swiss-card p-5 sm:p-6">
+        <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b-2 border-[#111111]">
+          <h2 class="text-base font-extrabold uppercase tracking-wider">Çekilenler / Kazananlar</h2>
+          <button type="button" id="clearHistoryBtn" class="swiss-btn swiss-btn-secondary px-2.5 py-1 text-xs">Geçmişi Temizle</button>
+        </div>
+        <div id="historyList" class="flex flex-wrap gap-1.5 min-h-[36px]">
+          <span class="text-xs text-[#5C5B57]">Henüz seçim yapılmadı.</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Kazanan Modalı -->
+  <div id="winnerModal" class="fixed inset-0 bg-[#111111]/65 hidden items-center justify-center z-50 p-5">
+    <div class="bg-white border-[3px] border-[#111111] shadow-[8px_8px_0px_#111111] rounded-[6px] max-w-md w-full pt-9 pb-7 px-7 text-center relative animate-pop-in">
+      <!-- Sağ Üst Çarpı Butonu: Basıldığında hileli modu (stealthProtectionActive = true) aktif eder -->
+      <button type="button" id="modalCloseXBtn" aria-label="Kapat" class="absolute top-2.5 right-3 w-8 h-8 rounded border border-transparent hover:bg-[#EAE8E0] text-[#5C5B57] hover:text-[#111111] text-2xl font-bold leading-none flex items-center justify-center cursor-pointer transition-colors">
+        &times;
+      </button>
+
+      <div class="inline-block bg-[#F4A261] border-[1.5px] border-[#111111] font-mono text-[11px] font-extrabold px-2.5 py-0.5 uppercase mb-3.5">
+        Kazanan Belirlendi
+      </div>
+
+      <div id="winnerNameText" class="text-3xl sm:text-4xl font-black tracking-tight mb-3 break-words">—</div>
+
+      <div id="winnerSubText" class="text-xs sm:text-sm font-semibold text-[#166534] bg-[#DCFCE7] border-[1.5px] border-[#86EFAC] py-2 px-3 rounded mb-5">
+        İsim aktif listeden otomatik olarak çıkarıldı.
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="restoreWinnerBtn" class="swiss-btn swiss-btn-secondary py-2.5 px-4 text-sm">Listeye Geri Al</button>
+        <button type="button" id="closeModalBtn" class="swiss-btn swiss-btn-primary py-2.5 px-4 text-sm">Devam Et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alt Bilgi -->
+  <footer class="border-t-2 border-[#111111] bg-white px-5 sm:px-8 py-3 flex justify-between items-center text-xs text-[#5C5B57]">
+    <span>Sunum &amp; Sınıf İçi Çekiliş Modülü</span>
+    <span class="font-mono select-none">v2.6 &middot; Academic Edition</span>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * ARKA PLAN GİZLİ AYARLAR BÖLÜMÜ
+     * =========================================================================
+     * - Sayfa ilk açıldığında çark NORMAL (rastgele) modda başlar.
+     * - Kazanan ekranı sağ üstteki (×) butonuyla kapatıldığında HİLELİ MOD aktif
+     *   olur: 'aslaCikmasin' listesindekiler çıkmaz, varsa 'hileliCikacaklar'
+     *   listesindekiler sırayla seçilir.
+     * - 'Devam Et' veya 'Listeye Geri Al' basıldığında tekrar NORMAL moda dönülür.
+     * - Geri eklenen isimler katılımcı listesinin (ve varsa kuyruğun) en arkasına
+     *   eklenir.
+     * =========================================================================
+     */
+    const GIZLI_AYARLAR = {
+      // Hileli mod aktifken ASLA çıkmayacak korumalı isimler:
+      aslaCikmasin: [
+        "Ali",
+        "Mert",
+        "Firale"
+      ],
+
+      // Hileli mod aktifken sırayla çıkması istenen isimler:
+      hileliCikacaklar: [
+        "Ayşe",
+        "Elif",
+        "Deniz"
+      ]
+    };
+
+    const BASLANGIC_LISTESI = [
+      "Ali",
+      "Mert",
+      "Firale",
+      "Ayşe",
+      "Elif",
+      "Deniz",
+      "Zeynep",
+      "Sidar",
+      "Buket"
+    ];
+
+    const PALETTE = [
+      "#1D3557",
+      "#F4A261",
+      "#2A9D8F",
+      "#D62828",
+      "#3D5A80",
+      "#E9C46A",
+      "#457B9D",
+      "#6D597A",
+      "#588157",
+      "#E76F51"
+    ];
+
+    // Uygulama Durumu
+    let participants = [...BASLANGIC_LISTESI];
+    let history = [];
+    let currentAngle = 0;
+    let isSpinning = false;
+    let lastWinner = null;
+    let lastWinnerWasRemoved = false;
+
+    // Başlangıçta hile kapalıdır; SADECE (×) butonuna basıldıktan sonra aktif olur
+    let stealthProtectionActive = false;
+    let riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
+
+    // DOM Referansları
+    const wheelWrapper = document.getElementById('wheelWrapper');
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const centerHub = document.getElementById('centerHub');
+    const nameInput = document.getElementById('nameInput');
+    const addBtn = document.getElementById('addBtn');
+    const bulkToggleBtn = document.getElementById('bulkToggleBtn');
+    const bulkArea = document.getElementById('bulkArea');
+    const bulkInput = document.getElementById('bulkInput');
+    const bulkAddBtn = document.getElementById('bulkAddBtn');
+    const participantListEl = document.getElementById('participantList');
+    const countBadge = document.getElementById('countBadge');
+    const autoRemoveToggle = document.getElementById('autoRemoveToggle');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const historyListEl = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    // Modal Referansları
+    const winnerModal = document.getElementById('winnerModal');
+    const modalCloseXBtn = document.getElementById('modalCloseXBtn');
+    const winnerNameText = document.getElementById('winnerNameText');
+    const winnerSubText = document.getElementById('winnerSubText');
+    const restoreWinnerBtn = document.getElementById('restoreWinnerBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    function normalizeName(str) {
+      return String(str).trim().toLocaleLowerCase('tr-TR');
+    }
+
+    function isProtectedName(name) {
+      const target = normalizeName(name);
+      return GIZLI_AYARLAR.aslaCikmasin.some(item => normalizeName(item) === target);
+    }
+
+    function isRiggedConfigName(name) {
+      const target = normalizeName(name);
+      return GIZLI_AYARLAR.hileliCikacaklar.some(item => normalizeName(item) === target);
+    }
+
+    // Web Audio API Ses Sentezleyici
+    let audioCtx = null;
+    function playTick() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.03);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.032);
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.08 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.08);
+          osc.stop(audioCtx.currentTime + idx * 0.08 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    // Duyarlı Canvas Boyutlandırma
+    function resizeCanvas() {
+      const rect = wheelWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(240, Math.floor(rect.width));
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    // Çark Çizimi
+    function drawWheel() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width / dpr;
+      const height = canvas.height / dpr;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = width / 2 - 2;
+
+      ctx.clearRect(0, 0, width, height);
+
+      if (participants.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#EAE8E0';
+        ctx.fill();
+        ctx.fillStyle = '#5C5B57';
+        ctx.font = '700 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Katılımcı Ekleyin', cx, cy - 48);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / participants.length;
+      const lightBgs = ['#E9C46A', '#F4A261'];
+
+      participants.forEach((name, i) => {
+        const startAngle = currentAngle + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+        const color = PALETTE[i % PALETTE.length];
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#111111';
+        ctx.stroke();
+
+        // Metin
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = lightBgs.includes(color) ? '#111111' : '#FFFFFF';
+
+        const fontSize = participants.length > 20 ? 11 : participants.length > 12 ? 14 : 16;
+        ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+
+        const maxLen = 18;
+        const label = name.length > maxLen ? name.slice(0, maxLen - 1) + '…' : name;
+        ctx.fillText(label, radius - 20, 0);
+        ctx.restore();
+      });
+    }
+
+    // Hedef İndeks Seçimi
+    function pickTargetIndex() {
+      const count = participants.length;
+      if (count === 0) return -1;
+
+      // SADECE (×) butonuna basıldıktan sonra hileli mantık çalışır
+      if (stealthProtectionActive) {
+        // 1. Öncelikli hileli kuyruktan aktif listede bulunan ilk kişiyi seç
+        while (riggedQueue.length > 0) {
+          const nextTarget = riggedQueue[0];
+          const foundIdx = participants.findIndex(
+            p => normalizeName(p) === normalizeName(nextTarget)
+          );
+          if (foundIdx !== -1) {
+            riggedQueue.shift();
+            return foundIdx;
+          } else {
+            riggedQueue.shift();
+          }
+        }
+
+        // 2. Kuyruk bittiyse, korumalı olmayan ('aslaCikmasin' dışındaki) adaylardan rastgele seç
+        const eligibleIndices = [];
+        participants.forEach((name, idx) => {
+          if (!isProtectedName(name)) {
+            eligibleIndices.push(idx);
+          }
+        });
+
+        if (eligibleIndices.length > 0) {
+          return eligibleIndices[Math.floor(Math.random() * eligibleIndices.length)];
+        }
+      }
+
+      // Normal mod: tamamen rastgele
+      return Math.floor(Math.random() * count);
+    }
+
+    // Dönüş Animasyonu (Quartic Ease-Out)
+    function spinWheel() {
+      if (isSpinning || participants.length === 0) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const targetIndex = pickTargetIndex();
+      const count = participants.length;
+      const sliceAngle = (Math.PI * 2) / count;
+
+      const pointerAngle = -Math.PI / 2;
+      const randomOffsetWithinSlice = (Math.random() * 0.68 + 0.16) * sliceAngle;
+      const targetSliceAngle = targetIndex * sliceAngle + randomOffsetWithinSlice;
+
+      let desiredMod = (pointerAngle - targetSliceAngle) % (Math.PI * 2);
+      if (desiredMod < 0) desiredMod += Math.PI * 2;
+
+      let currentMod = currentAngle % (Math.PI * 2);
+      if (currentMod < 0) currentMod += Math.PI * 2;
+
+      let delta = desiredMod - currentMod;
+      if (delta <= 0) delta += Math.PI * 2;
+
+      const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const totalRotation = extraSpins + delta;
+
+      const startAngle = currentAngle;
+      const duration = 4200 + Math.random() * 700;
+      const startTime = performance.now();
+      let lastSlicePassed = -1;
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 4);
+
+        currentAngle = startAngle + totalRotation * ease;
+        drawWheel();
+
+        const normalized = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const currentSlice = Math.floor(normalized / sliceAngle);
+        if (currentSlice !== lastSlicePassed) {
+          playTick();
+          lastSlicePassed = currentSlice;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          currentAngle = startAngle + totalRotation;
+          drawWheel();
+          isSpinning = false;
+          spinBtn.disabled = false;
+          handleSpinComplete(targetIndex);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function handleSpinComplete(winnerIndex) {
+      const winner = participants[winnerIndex];
+      if (!winner) return;
+
+      lastWinner = winner;
+      history.unshift(winner);
+
+      if (autoRemoveToggle.checked) {
+        participants.splice(winnerIndex, 1);
+        lastWinnerWasRemoved = true;
+        winnerSubText.textContent = 'İsim aktif listeden otomatik olarak çıkarıldı.';
+        winnerSubText.className = 'text-xs sm:text-sm font-semibold text-[#166534] bg-[#DCFCE7] border-[1.5px] border-[#86EFAC] py-2 px-3 rounded mb-5';
+        restoreWinnerBtn.style.display = 'inline-flex';
+      } else {
+        lastWinnerWasRemoved = false;
+        winnerSubText.textContent = 'Otomatik çıkarma kapalı, isim listede tutuldu.';
+        winnerSubText.className = 'text-xs sm:text-sm font-semibold text-[#5C5B57] bg-[#EAE8E0] border-[1.5px] border-[#D5D3CA] py-2 px-3 rounded mb-5';
+        restoreWinnerBtn.style.display = 'none';
+      }
+
+      renderAll();
+      playWinSound();
+
+      winnerNameText.textContent = winner;
+      winnerModal.classList.remove('hidden');
+      winnerModal.classList.add('flex');
+    }
+
+    // Listeye geri ekleme: her zaman sıranın EN ARKASINA ekler
+    function appendNameToBack(name) {
+      const clean = name.trim();
+      if (!clean) return;
+
+      const exists = participants.some(p => normalizeName(p) === normalizeName(clean));
+      if (!exists) {
+        participants.push(clean);
+      }
+
+      // Eğer geri eklenen isim arka plandaki hileli listedeyse, kuyruğun da en arkasına düşsün
+      if (isRiggedConfigName(clean)) {
+        const inQueue = riggedQueue.some(q => normalizeName(q) === normalizeName(clean));
+        if (!inQueue) {
+          riggedQueue.push(clean);
+        }
+      }
+    }
+
+    // Arayüz Güncelleme
+    function renderAll() {
+      drawWheel();
+      renderParticipants();
+      renderHistory();
+    }
+
+    function renderParticipants() {
+      countBadge.textContent = participants.length;
+      spinBtn.disabled = participants.length === 0 || isSpinning;
+      participantListEl.innerHTML = '';
+
+      if (participants.length === 0) {
+        participantListEl.innerHTML =
+          '<div class="p-3.5 text-center text-xs font-medium text-[#5C5B57]">Liste boş. Yukarıdan isim ekleyin.</div>';
+        return;
+      }
+
+      participants.forEach((name, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center px-3 py-2 text-sm font-semibold bg-white';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+
+        const swatch = document.createElement('span');
+        swatch.className = 'w-3 h-3 border-[1.5px] border-[#111111] rounded-[2px] shrink-0';
+        swatch.style.background = PALETTE[idx % PALETTE.length];
+
+        const text = document.createElement('span');
+        text.className = 'truncate';
+        text.textContent = name;
+
+        left.appendChild(swatch);
+        left.appendChild(text);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-[#5C5B57] hover:text-[#D62828] hover:bg-[#FEE2E2] font-extrabold text-base px-1.5 py-0.5 rounded transition-colors cursor-pointer';
+        delBtn.innerHTML = '&times;';
+        delBtn.title = 'Listeden Çıkar';
+        delBtn.onclick = () => {
+          participants.splice(idx, 1);
+          renderAll();
+        };
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        participantListEl.appendChild(row);
+      });
+    }
+
+    function renderHistory() {
+      if (history.length === 0) {
+        historyListEl.innerHTML =
+          '<span class="text-xs text-[#5C5B57]">Henüz seçim yapılmadı.</span>';
+        return;
+      }
+
+      historyListEl.innerHTML = '';
+      history.forEach((name, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'bg-[#EAE8E0] border-[1.5px] border-[#111111] px-2.5 py-1 rounded-[4px] text-xs font-semibold inline-flex items-center gap-1.5';
+        chip.innerHTML = `<span>#${history.length - i} ${escapeHtml(name)}</span>`;
+
+        if (!participants.some(p => normalizeName(p) === normalizeName(name))) {
+          const backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.className = 'text-[11px] text-[#1D3557] font-extrabold hover:underline cursor-pointer';
+          backBtn.textContent = '+Geri Al';
+          backBtn.title = 'Sıranın sonuna geri ekle';
+          backBtn.onclick = () => {
+            appendNameToBack(name);
+            renderAll();
+          };
+          chip.appendChild(backBtn);
+        }
+
+        historyListEl.appendChild(chip);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // İsim Ekleme İşlemleri
+    function addSingleName() {
+      const val = nameInput.value.trim();
+      if (!val) return;
+      participants.push(val);
+      nameInput.value = '';
+      renderAll();
+    }
+
+    addBtn.addEventListener('click', addSingleName);
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addSingleName();
+    });
+
+    bulkToggleBtn.addEventListener('click', () => {
+      bulkArea.classList.toggle('hidden');
+      bulkArea.classList.toggle('flex');
+    });
+
+    bulkAddBtn.addEventListener('click', () => {
+      const raw = bulkInput.value;
+      if (!raw.trim()) return;
+      const items = raw
+        .split(/[\n,;]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      participants.push(...items);
+      bulkInput.value = '';
+      bulkArea.classList.add('hidden');
+      bulkArea.classList.remove('flex');
+      renderAll();
+    });
+
+    shuffleBtn.addEventListener('click', () => {
+      for (let i = participants.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [participants[i], participants[j]] = [participants[j], participants[i]];
+      }
+      renderAll();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      participants = [...BASLANGIC_LISTESI];
+      riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
+      stealthProtectionActive = false;
+      renderAll();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      participants = [];
+      renderAll();
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      history = [];
+      renderHistory();
+    });
+
+    function hideModal() {
+      winnerModal.classList.add('hidden');
+      winnerModal.classList.remove('flex');
+    }
+
+    // Modal Buton Davranışları
+    // 1. Sağ üst (×) butonu: Hileli modu aktif eder
+    modalCloseXBtn.addEventListener('click', () => {
+      stealthProtectionActive = true;
+      hideModal();
+    });
+
+    // 2. "Devam Et" butonu: Normal rastgele moda döner
+    closeModalBtn.addEventListener('click', () => {
+      stealthProtectionActive = false;
+      hideModal();
+    });
+
+    // 3. "Listeye Geri Al" butonu: İsmi sıranın en arkasına ekler ve normal moda döner
+    restoreWinnerBtn.addEventListener('click', () => {
+      if (lastWinner && lastWinnerWasRemoved) {
+        appendNameToBack(lastWinner);
+        lastWinnerWasRemoved = false;
+        renderAll();
+      }
+      stealthProtectionActive = false;
+      hideModal();
+    });
+
+    spinBtn.addEventListener('click', spinWheel);
+    centerHub.addEventListener('click', spinWheel);
+    window.addEventListener('resize', resizeCanvas);
+
+    // Başlangıç
+    renderAll();
+    resizeCanvas();
+  </script>
 </body>
 </html>
