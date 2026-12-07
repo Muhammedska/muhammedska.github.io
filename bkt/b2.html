@@ -1,0 +1,885 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Wheel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F3EE;
+      --surface: #FFFFFF;
+      --surface-alt: #EAE8E0;
+      --ink: #111111;
+      --ink-muted: #5C5B57;
+      --border: #111111;
+      --accent-red: #D62828;
+      --accent-blue: #1D3557;
+      --accent-yellow: #F4A261;
+      --accent-green: #2A9D8F;
+      --radius: 6px;
+      --shadow: 4px 4px 0px #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .swiss-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .swiss-btn {
+      font-weight: 700;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .swiss-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+    }
+
+    .swiss-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--border) !important;
+    }
+
+    .swiss-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .swiss-btn-primary {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      box-shadow: 3px 3px 0px var(--border);
+    }
+
+    .swiss-btn-primary:hover:not(:disabled) {
+      background: #B91C1C;
+    }
+
+    .swiss-btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 2px 2px 0px var(--border);
+    }
+
+    .swiss-btn-secondary:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .swiss-btn-dark {
+      background: var(--ink);
+      color: var(--surface);
+      box-shadow: 2px 2px 0px var(--ink-muted);
+    }
+
+    .swiss-input {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .swiss-input:focus {
+      outline: none;
+      background: #FFFDF7;
+    }
+
+    /* Pointer at top */
+    .pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid var(--accent-red);
+      filter: drop-shadow(0 3px 0 #111111);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .pointer::after {
+      content: '';
+      position: absolute;
+      top: -34px;
+      left: -6px;
+      width: 12px;
+      height: 12px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 50%;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CCC;
+      border: 2px solid var(--border);
+      transition: 0.2s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--ink);
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-green);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+      background-color: #FFFFFF;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--surface-alt);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--ink);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Başlık -->
+  <header class="border-b-2 border-[#111111] bg-white px-5 sm:px-8 py-4 flex justify-between items-center">
+    <div class="text-2xl font-black tracking-tight flex items-baseline select-none">
+      Lucky Wheel<span class="text-[#D62828]">.</span>
+    </div>
+    <div class="text-xs font-mono text-[#5C5B57] uppercase tracking-wider">
+      Rastgele Seçim Aracı
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+    <!-- Sol Sütun: Çark -->
+    <section class="lg:col-span-7 swiss-card p-6 sm:p-8 flex flex-col items-center justify-center relative">
+      <div id="wheelWrapper" class="relative w-full max-w-[440px] aspect-square my-3 flex items-center justify-center select-none">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" class="w-full h-full block rounded-full border-[3px] border-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.12)]"></canvas>
+        <button id="centerHub" type="button" class="absolute w-[60px] h-[60px] bg-[#111111] text-white border-[3px] border-white rounded-full flex items-center justify-center font-extrabold text-xs tracking-wider cursor-pointer shadow-[0_0_0_2px_#111111] z-10 active:scale-95 transition-transform">
+          ÇEVİR
+        </button>
+      </div>
+
+      <button id="spinBtn" type="button" class="swiss-btn swiss-btn-primary text-base sm:text-lg px-9 py-3.5 uppercase tracking-wide mt-4">
+        Çarkı Çevir
+      </button>
+    </section>
+
+    <!-- Sağ Sütun: Kontroller -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- Katılımcılar Kartı -->
+      <section class="swiss-card p-5 sm:p-6">
+        <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b-2 border-[#111111]">
+          <h2 class="text-base font-extrabold uppercase tracking-wider">Katılımcılar</h2>
+          <span id="countBadge" class="bg-[#F4A261] text-[#111111] border-[1.5px] border-[#111111] font-mono text-xs font-bold px-2.5 py-0.5 rounded-full">
+            9
+          </span>
+        </div>
+
+        <!-- Otomatik Çıkar Anahtarı -->
+        <div class="flex items-center justify-between bg-[#EAE8E0] px-3.5 py-2.5 border-[1.5px] border-[#111111] rounded-[6px] mb-3.5 text-sm font-semibold">
+          <label for="autoRemoveToggle" class="cursor-pointer select-none">Çekileni listeden otomatik çıkar</label>
+          <label class="switch">
+            <input type="checkbox" id="autoRemoveToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Tekli İsim Ekleme -->
+        <div class="flex gap-2 mb-3">
+          <input type="text" id="nameInput" placeholder="Katılımcı adı yazın..." autocomplete="off" class="swiss-input w-full px-3 py-2 text-sm font-medium" />
+          <button type="button" id="addBtn" class="swiss-btn swiss-btn-dark px-4 py-2 text-sm shrink-0">Ekle</button>
+        </div>
+
+        <!-- Toplu İsim Yapıştır -->
+        <button type="button" id="bulkToggleBtn" class="text-xs text-[#1D3557] font-bold underline mb-2.5 inline-block cursor-pointer">
+          + Toplu İsim Yapıştır (Satır veya Virgül)
+        </button>
+        <div id="bulkArea" class="hidden flex-col gap-2 mb-3.5">
+          <textarea id="bulkInput" rows="3" placeholder="Her satıra bir isim veya virgülle ayırarak yazın..." class="swiss-input w-full p-2.5 text-sm"></textarea>
+          <button type="button" id="bulkAddBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs self-end">Listeye Aktar</button>
+        </div>
+
+        <!-- Katılımcı Listesi -->
+        <div id="participantList" class="max-h-60 overflow-y-auto border-[1.5px] border-[#111111] rounded-[6px] bg-[#F4F3EE] divide-y divide-[#D5D3CA]"></div>
+
+        <!-- Liste Alt Butonları -->
+        <div class="flex flex-wrap items-center gap-2 mt-3.5">
+          <button type="button" id="shuffleBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs">Karıştır</button>
+          <button type="button" id="resetBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs">Listeyi Sıfırla</button>
+          <button type="button" id="clearBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs ml-auto text-[#D62828]">Tümünü Sil</button>
+        </div>
+      </section>
+
+      <!-- Çekilenler / Kazananlar Kartı -->
+      <section class="swiss-card p-5 sm:p-6">
+        <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b-2 border-[#111111]">
+          <h2 class="text-base font-extrabold uppercase tracking-wider">Çekilenler / Kazananlar</h2>
+          <button type="button" id="clearHistoryBtn" class="swiss-btn swiss-btn-secondary px-2.5 py-1 text-xs">Geçmişi Temizle</button>
+        </div>
+        <div id="historyList" class="flex flex-wrap gap-1.5 min-h-[36px]">
+          <span class="text-xs text-[#5C5B57]">Henüz seçim yapılmadı.</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Kazanan Modalı -->
+  <div id="winnerModal" class="fixed inset-0 bg-[#111111]/65 hidden items-center justify-center z-50 p-5">
+    <div class="bg-white border-[3px] border-[#111111] shadow-[8px_8px_0px_#111111] rounded-[6px] max-w-md w-full pt-9 pb-7 px-7 text-center relative animate-pop-in">
+      <!-- Sağ Üst Çarpı Butonu: Basıldığında hileli modu (stealthProtectionActive = true) aktif eder -->
+      <button type="button" id="modalCloseXBtn" aria-label="Kapat" class="absolute top-2.5 right-3 w-8 h-8 rounded border border-transparent hover:bg-[#EAE8E0] text-[#5C5B57] hover:text-[#111111] text-2xl font-bold leading-none flex items-center justify-center cursor-pointer transition-colors">
+        &times;
+      </button>
+
+      <div class="inline-block bg-[#F4A261] border-[1.5px] border-[#111111] font-mono text-[11px] font-extrabold px-2.5 py-0.5 uppercase mb-3.5">
+        Kazanan Belirlendi
+      </div>
+
+      <div id="winnerNameText" class="text-3xl sm:text-4xl font-black tracking-tight mb-3 break-words">—</div>
+
+      <div id="winnerSubText" class="text-xs sm:text-sm font-semibold text-[#166534] bg-[#DCFCE7] border-[1.5px] border-[#86EFAC] py-2 px-3 rounded mb-5">
+        İsim aktif listeden otomatik olarak çıkarıldı.
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="restoreWinnerBtn" class="swiss-btn swiss-btn-secondary py-2.5 px-4 text-sm">Listeye Geri Al</button>
+        <button type="button" id="closeModalBtn" class="swiss-btn swiss-btn-primary py-2.5 px-4 text-sm">Devam Et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alt Bilgi -->
+  <footer class="border-t-2 border-[#111111] bg-white px-5 sm:px-8 py-3 flex justify-between items-center text-xs text-[#5C5B57]">
+    <span>Sunum &amp; Sınıf İçi Çekiliş Modülü</span>
+    <span class="font-mono select-none">v2.6 &middot; Academic Edition</span>
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * ARKA PLAN GİZLİ AYARLAR BÖLÜMÜ
+     * =========================================================================
+     * - Sayfa ilk açıldığında çark NORMAL (rastgele) modda başlar.
+     * - Kazanan ekranı sağ üstteki (×) butonuyla kapatıldığında HİLELİ MOD aktif
+     *   olur: 'aslaCikmasin' listesindekiler çıkmaz, varsa 'hileliCikacaklar'
+     *   listesindekiler sırayla seçilir.
+     * - 'Devam Et' veya 'Listeye Geri Al' basıldığında tekrar NORMAL moda dönülür.
+     * - Geri eklenen isimler katılımcı listesinin (ve varsa kuyruğun) en arkasına
+     *   eklenir.
+     * =========================================================================
+     */
+    const GIZLI_AYARLAR = {
+      // Hileli mod aktifken ASLA çıkmayacak korumalı isimler:
+      aslaCikmasin: [
+        "Ali",
+        "Mert",
+        "Firale"
+      ],
+
+      // Hileli mod aktifken sırayla çıkması istenen isimler:
+      hileliCikacaklar: [
+        "Ayşe",
+        "Elif",
+        "Deniz"
+      ]
+    };
+
+    const BASLANGIC_LISTESI = [
+      "Ali",
+      "Mert",
+      "Firale",
+      "Ayşe",
+      "Elif",
+      "Deniz",
+      "Zeynep",
+      "Sidar",
+      "Buket"
+    ];
+
+    const PALETTE = [
+      "#1D3557",
+      "#F4A261",
+      "#2A9D8F",
+      "#D62828",
+      "#3D5A80",
+      "#E9C46A",
+      "#457B9D",
+      "#6D597A",
+      "#588157",
+      "#E76F51"
+    ];
+
+    // Uygulama Durumu
+    let participants = [...BASLANGIC_LISTESI];
+    let history = [];
+    let currentAngle = 0;
+    let isSpinning = false;
+    let lastWinner = null;
+    let lastWinnerWasRemoved = false;
+
+    // Başlangıçta hile kapalıdır; SADECE (×) butonuna basıldıktan sonra aktif olur
+    let stealthProtectionActive = false;
+    let riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
+
+    // DOM Referansları
+    const wheelWrapper = document.getElementById('wheelWrapper');
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const centerHub = document.getElementById('centerHub');
+    const nameInput = document.getElementById('nameInput');
+    const addBtn = document.getElementById('addBtn');
+    const bulkToggleBtn = document.getElementById('bulkToggleBtn');
+    const bulkArea = document.getElementById('bulkArea');
+    const bulkInput = document.getElementById('bulkInput');
+    const bulkAddBtn = document.getElementById('bulkAddBtn');
+    const participantListEl = document.getElementById('participantList');
+    const countBadge = document.getElementById('countBadge');
+    const autoRemoveToggle = document.getElementById('autoRemoveToggle');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const historyListEl = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    // Modal Referansları
+    const winnerModal = document.getElementById('winnerModal');
+    const modalCloseXBtn = document.getElementById('modalCloseXBtn');
+    const winnerNameText = document.getElementById('winnerNameText');
+    const winnerSubText = document.getElementById('winnerSubText');
+    const restoreWinnerBtn = document.getElementById('restoreWinnerBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    function normalizeName(str) {
+      return String(str).trim().toLocaleLowerCase('tr-TR');
+    }
+
+    function isProtectedName(name) {
+      const target = normalizeName(name);
+      return GIZLI_AYARLAR.aslaCikmasin.some(item => normalizeName(item) === target);
+    }
+
+    function isRiggedConfigName(name) {
+      const target = normalizeName(name);
+      return GIZLI_AYARLAR.hileliCikacaklar.some(item => normalizeName(item) === target);
+    }
+
+    // Web Audio API Ses Sentezleyici
+    let audioCtx = null;
+    function playTick() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.03);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.032);
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.08 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.08);
+          osc.stop(audioCtx.currentTime + idx * 0.08 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    // Duyarlı Canvas Boyutlandırma
+    function resizeCanvas() {
+      const rect = wheelWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(240, Math.floor(rect.width));
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    // Çark Çizimi
+    function drawWheel() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width / dpr;
+      const height = canvas.height / dpr;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = width / 2 - 2;
+
+      ctx.clearRect(0, 0, width, height);
+
+      if (participants.length === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#EAE8E0';
+        ctx.fill();
+        ctx.fillStyle = '#5C5B57';
+        ctx.font = '700 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Katılımcı Ekleyin', cx, cy - 48);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / participants.length;
+      const lightBgs = ['#E9C46A', '#F4A261'];
+
+      participants.forEach((name, i) => {
+        const startAngle = currentAngle + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+        const color = PALETTE[i % PALETTE.length];
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#111111';
+        ctx.stroke();
+
+        // Metin
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = lightBgs.includes(color) ? '#111111' : '#FFFFFF';
+
+        const fontSize = participants.length > 20 ? 11 : participants.length > 12 ? 14 : 16;
+        ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+
+        const maxLen = 18;
+        const label = name.length > maxLen ? name.slice(0, maxLen - 1) + '…' : name;
+        ctx.fillText(label, radius - 20, 0);
+        ctx.restore();
+      });
+    }
+
+    // Hedef İndeks Seçimi
+    function pickTargetIndex() {
+      const count = participants.length;
+      if (count === 0) return -1;
+
+      // SADECE (×) butonuna basıldıktan sonra hileli mantık çalışır
+      if (stealthProtectionActive) {
+        // 1. Öncelikli hileli kuyruktan aktif listede bulunan ilk kişiyi seç
+        while (riggedQueue.length > 0) {
+          const nextTarget = riggedQueue[0];
+          const foundIdx = participants.findIndex(
+            p => normalizeName(p) === normalizeName(nextTarget)
+          );
+          if (foundIdx !== -1) {
+            riggedQueue.shift();
+            return foundIdx;
+          } else {
+            riggedQueue.shift();
+          }
+        }
+
+        // 2. Kuyruk bittiyse, korumalı olmayan ('aslaCikmasin' dışındaki) adaylardan rastgele seç
+        const eligibleIndices = [];
+        participants.forEach((name, idx) => {
+          if (!isProtectedName(name)) {
+            eligibleIndices.push(idx);
+          }
+        });
+
+        if (eligibleIndices.length > 0) {
+          return eligibleIndices[Math.floor(Math.random() * eligibleIndices.length)];
+        }
+      }
+
+      // Normal mod: tamamen rastgele
+      return Math.floor(Math.random() * count);
+    }
+
+    // Dönüş Animasyonu (Quartic Ease-Out)
+    function spinWheel() {
+      if (isSpinning || participants.length === 0) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const targetIndex = pickTargetIndex();
+      const count = participants.length;
+      const sliceAngle = (Math.PI * 2) / count;
+
+      const pointerAngle = -Math.PI / 2;
+      const randomOffsetWithinSlice = (Math.random() * 0.68 + 0.16) * sliceAngle;
+      const targetSliceAngle = targetIndex * sliceAngle + randomOffsetWithinSlice;
+
+      let desiredMod = (pointerAngle - targetSliceAngle) % (Math.PI * 2);
+      if (desiredMod < 0) desiredMod += Math.PI * 2;
+
+      let currentMod = currentAngle % (Math.PI * 2);
+      if (currentMod < 0) currentMod += Math.PI * 2;
+
+      let delta = desiredMod - currentMod;
+      if (delta <= 0) delta += Math.PI * 2;
+
+      const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const totalRotation = extraSpins + delta;
+
+      const startAngle = currentAngle;
+      const duration = 4200 + Math.random() * 700;
+      const startTime = performance.now();
+      let lastSlicePassed = -1;
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 4);
+
+        currentAngle = startAngle + totalRotation * ease;
+        drawWheel();
+
+        const normalized = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const currentSlice = Math.floor(normalized / sliceAngle);
+        if (currentSlice !== lastSlicePassed) {
+          playTick();
+          lastSlicePassed = currentSlice;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          currentAngle = startAngle + totalRotation;
+          drawWheel();
+          isSpinning = false;
+          spinBtn.disabled = false;
+          handleSpinComplete(targetIndex);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function handleSpinComplete(winnerIndex) {
+      const winner = participants[winnerIndex];
+      if (!winner) return;
+
+      lastWinner = winner;
+      history.unshift(winner);
+
+      if (autoRemoveToggle.checked) {
+        participants.splice(winnerIndex, 1);
+        lastWinnerWasRemoved = true;
+        winnerSubText.textContent = 'İsim aktif listeden otomatik olarak çıkarıldı.';
+        winnerSubText.className = 'text-xs sm:text-sm font-semibold text-[#166534] bg-[#DCFCE7] border-[1.5px] border-[#86EFAC] py-2 px-3 rounded mb-5';
+        restoreWinnerBtn.style.display = 'inline-flex';
+      } else {
+        lastWinnerWasRemoved = false;
+        winnerSubText.textContent = 'Otomatik çıkarma kapalı, isim listede tutuldu.';
+        winnerSubText.className = 'text-xs sm:text-sm font-semibold text-[#5C5B57] bg-[#EAE8E0] border-[1.5px] border-[#D5D3CA] py-2 px-3 rounded mb-5';
+        restoreWinnerBtn.style.display = 'none';
+      }
+
+      renderAll();
+      playWinSound();
+
+      winnerNameText.textContent = winner;
+      winnerModal.classList.remove('hidden');
+      winnerModal.classList.add('flex');
+    }
+
+    // Listeye geri ekleme: her zaman sıranın EN ARKASINA ekler
+    function appendNameToBack(name) {
+      const clean = name.trim();
+      if (!clean) return;
+
+      const exists = participants.some(p => normalizeName(p) === normalizeName(clean));
+      if (!exists) {
+        participants.push(clean);
+      }
+
+      // Eğer geri eklenen isim arka plandaki hileli listedeyse, kuyruğun da en arkasına düşsün
+      if (isRiggedConfigName(clean)) {
+        const inQueue = riggedQueue.some(q => normalizeName(q) === normalizeName(clean));
+        if (!inQueue) {
+          riggedQueue.push(clean);
+        }
+      }
+    }
+
+    // Arayüz Güncelleme
+    function renderAll() {
+      drawWheel();
+      renderParticipants();
+      renderHistory();
+    }
+
+    function renderParticipants() {
+      countBadge.textContent = participants.length;
+      spinBtn.disabled = participants.length === 0 || isSpinning;
+      participantListEl.innerHTML = '';
+
+      if (participants.length === 0) {
+        participantListEl.innerHTML =
+          '<div class="p-3.5 text-center text-xs font-medium text-[#5C5B57]">Liste boş. Yukarıdan isim ekleyin.</div>';
+        return;
+      }
+
+      participants.forEach((name, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between items-center px-3 py-2 text-sm font-semibold bg-white';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0';
+
+        const swatch = document.createElement('span');
+        swatch.className = 'w-3 h-3 border-[1.5px] border-[#111111] rounded-[2px] shrink-0';
+        swatch.style.background = PALETTE[idx % PALETTE.length];
+
+        const text = document.createElement('span');
+        text.className = 'truncate';
+        text.textContent = name;
+
+        left.appendChild(swatch);
+        left.appendChild(text);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-[#5C5B57] hover:text-[#D62828] hover:bg-[#FEE2E2] font-extrabold text-base px-1.5 py-0.5 rounded transition-colors cursor-pointer';
+        delBtn.innerHTML = '&times;';
+        delBtn.title = 'Listeden Çıkar';
+        delBtn.onclick = () => {
+          participants.splice(idx, 1);
+          renderAll();
+        };
+
+        row.appendChild(left);
+        row.appendChild(delBtn);
+        participantListEl.appendChild(row);
+      });
+    }
+
+    function renderHistory() {
+      if (history.length === 0) {
+        historyListEl.innerHTML =
+          '<span class="text-xs text-[#5C5B57]">Henüz seçim yapılmadı.</span>';
+        return;
+      }
+
+      historyListEl.innerHTML = '';
+      history.forEach((name, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'bg-[#EAE8E0] border-[1.5px] border-[#111111] px-2.5 py-1 rounded-[4px] text-xs font-semibold inline-flex items-center gap-1.5';
+        chip.innerHTML = `<span>#${history.length - i} ${escapeHtml(name)}</span>`;
+
+        if (!participants.some(p => normalizeName(p) === normalizeName(name))) {
+          const backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.className = 'text-[11px] text-[#1D3557] font-extrabold hover:underline cursor-pointer';
+          backBtn.textContent = '+Geri Al';
+          backBtn.title = 'Sıranın sonuna geri ekle';
+          backBtn.onclick = () => {
+            appendNameToBack(name);
+            renderAll();
+          };
+          chip.appendChild(backBtn);
+        }
+
+        historyListEl.appendChild(chip);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // İsim Ekleme İşlemleri
+    function addSingleName() {
+      const val = nameInput.value.trim();
+      if (!val) return;
+      participants.push(val);
+      nameInput.value = '';
+      renderAll();
+    }
+
+    addBtn.addEventListener('click', addSingleName);
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addSingleName();
+    });
+
+    bulkToggleBtn.addEventListener('click', () => {
+      bulkArea.classList.toggle('hidden');
+      bulkArea.classList.toggle('flex');
+    });
+
+    bulkAddBtn.addEventListener('click', () => {
+      const raw = bulkInput.value;
+      if (!raw.trim()) return;
+      const items = raw
+        .split(/[\n,;]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      participants.push(...items);
+      bulkInput.value = '';
+      bulkArea.classList.add('hidden');
+      bulkArea.classList.remove('flex');
+      renderAll();
+    });
+
+    shuffleBtn.addEventListener('click', () => {
+      for (let i = participants.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [participants[i], participants[j]] = [participants[j], participants[i]];
+      }
+      renderAll();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      participants = [...BASLANGIC_LISTESI];
+      riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
+      stealthProtectionActive = false;
+      renderAll();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      participants = [];
+      renderAll();
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      history = [];
+      renderHistory();
+    });
+
+    function hideModal() {
+      winnerModal.classList.add('hidden');
+      winnerModal.classList.remove('flex');
+    }
+
+    // Modal Buton Davranışları
+    // 1. Sağ üst (×) butonu: Hileli modu aktif eder
+    modalCloseXBtn.addEventListener('click', () => {
+      stealthProtectionActive = true;
+      hideModal();
+    });
+
+    // 2. "Devam Et" butonu: Normal rastgele moda döner
+    closeModalBtn.addEventListener('click', () => {
+      stealthProtectionActive = false;
+      hideModal();
+    });
+
+    // 3. "Listeye Geri Al" butonu: İsmi sıranın en arkasına ekler ve normal moda döner
+    restoreWinnerBtn.addEventListener('click', () => {
+      if (lastWinner && lastWinnerWasRemoved) {
+        appendNameToBack(lastWinner);
+        lastWinnerWasRemoved = false;
+        renderAll();
+      }
+      stealthProtectionActive = false;
+      hideModal();
+    });
+
+    spinBtn.addEventListener('click', spinWheel);
+    centerHub.addEventListener('click', spinWheel);
+    window.addEventListener('resize', resizeCanvas);
+
+    // Başlangıç
+    renderAll();
+    resizeCanvas();
+  </script>
+</body>
+</html>
