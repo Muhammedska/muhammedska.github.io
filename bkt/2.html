@@ -1,12 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lucky Wheel - Soru Eşleşme Sistemi</title>
+  <title>Lucky Wheel - Sıralı Soru &amp; Vaka Sistemi</title>
   <!-- Anime.js & Canvas Confetti CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #F4F3EE;
@@ -21,7 +25,9 @@
       --accent-green: #2A9D8F;
       --accent-purple: #5E548E;
       --accent-pink: #FF4D6D;
-      --radius: 6px;
+      --vaka-bg: #FFF7ED;
+      --vaka-border: #C2410C;
+      --radius: 8px;
       --shadow: 4px 4px 0px #111111;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
@@ -31,6 +37,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -268,13 +275,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
     .brand {
       font-size: 1.45rem;
-      font-weight: 800;
+      font-weight: 900;
       letter-spacing: -0.04em;
       display: flex;
       align-items: baseline;
@@ -283,6 +290,13 @@
 
     .brand-dot {
       color: var(--accent-red);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .header-meta {
@@ -294,6 +308,24 @@
       border: 1.5px solid var(--border);
       padding: 6px 12px;
       border-radius: var(--radius);
+    }
+
+    .turn-badge {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      background: var(--accent-blue);
+      border: 2px solid var(--border);
+      box-shadow: 2px 2px 0px var(--border);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      transition: background 0.2s ease;
+    }
+
+    .turn-badge.is-vaka {
+      background: var(--vaka-border);
+      color: #FFFFFF;
     }
 
     main {
@@ -311,6 +343,10 @@
     @media (max-width: 920px) {
       main {
         grid-template-columns: 1fr;
+        padding: 18px 16px;
+      }
+      header {
+        padding: 12px 16px;
       }
     }
 
@@ -364,6 +400,7 @@
       border-top: 32px solid var(--accent-red);
       filter: drop-shadow(0 3px 0 #111111);
       z-index: 10;
+      pointer-events: none;
     }
 
     .pointer::after {
@@ -468,12 +505,6 @@
       background: #FEE2E2;
     }
 
-    .btn-purple {
-      background: var(--accent-purple);
-      color: #FFFFFF;
-      box-shadow: 2px 2px 0px var(--border);
-    }
-
     .btn-secondary {
       background: var(--surface);
       color: var(--ink);
@@ -547,6 +578,7 @@
       display: inline-block;
       width: 42px;
       height: 22px;
+      flex-shrink: 0;
     }
 
     .switch input {
@@ -733,7 +765,7 @@
     }
 
     /* =========================================================================
-       4. SELECTED PERSON + MATCHED QUESTION MODAL
+       4. SELECTED PERSON + SEQUENTIAL QUESTION MODAL
        ========================================================================= */
     .modal-backdrop {
       position: fixed;
@@ -755,7 +787,7 @@
       border: 3px solid var(--border);
       box-shadow: 8px 8px 0px var(--border);
       border-radius: var(--radius);
-      max-width: 580px;
+      max-width: 600px;
       width: 100%;
       padding: 30px 26px 26px;
       text-align: center;
@@ -774,6 +806,7 @@
       padding: 3px 10px;
       text-transform: uppercase;
       margin-bottom: 10px;
+      border-radius: 4px;
     }
 
     .modal-tag.purple {
@@ -786,7 +819,7 @@
       color: #FFFFFF;
     }
 
-    .winner-name {
+    .selected-name {
       font-size: 1.95rem;
       font-weight: 900;
       letter-spacing: -0.03em;
@@ -811,16 +844,7 @@
       display: block;
     }
 
-    .partner-box {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1.5px dashed var(--accent-purple);
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--ink);
-    }
-
-    /* Eşleşen Standart Soru Kartı */
+    /* Eşleşen Sıralı Soru Kartı */
     .matched-question-card {
       background: var(--bg);
       border: 2px solid var(--border);
@@ -828,29 +852,53 @@
       padding: 18px;
       margin-bottom: 16px;
       text-align: left;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* 4., 5. ve 6. Sıra Vaka Sorusu Özel Vurgusu */
+    .matched-question-card.vaka-highlight {
+      background: var(--vaka-bg);
+      border: 2.5px solid var(--vaka-border);
+      box-shadow: 4px 4px 0px var(--vaka-border);
     }
 
     .mq-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
-      padding-bottom: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
       border-bottom: 1.5px solid #D5D3CA;
+    }
+
+    .matched-question-card.vaka-highlight .mq-header {
+      border-bottom-color: #FDBA74;
     }
 
     .mq-badge {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 800;
       text-transform: uppercase;
       color: var(--accent-blue);
+      background: #E0E7FF;
+      border: 1.5px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 4px;
+    }
+
+    .mq-badge.vaka-badge {
+      background: var(--vaka-border);
+      color: #FFFFFF;
+      border-color: var(--border);
     }
 
     .mq-text {
-      font-size: 1.06rem;
+      font-size: 1.04rem;
       font-weight: 700;
-      line-height: 1.48;
+      line-height: 1.52;
       color: var(--ink);
     }
 
@@ -882,19 +930,40 @@
 
     .modal-actions-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 10px;
       margin-top: 8px;
     }
 
-    .modal-actions-grid.three-cols {
-      grid-template-columns: 1fr 1fr 1fr;
-    }
-
-    @media (max-width: 540px) {
-      .modal-actions-grid.three-cols {
+    @media (max-width: 560px) {
+      .modal-actions-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    /* Toast Bildirimi (alert() yerine) */
+    #toastBox {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: var(--surface);
+      border: 2px solid var(--border);
+      box-shadow: 4px 4px 0px var(--accent-red);
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      font-weight: 700;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toastBox.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     footer {
@@ -916,7 +985,7 @@
 </head>
 <body>
 
-  <!-- 1. PASSCODE SCREEN -->
+  <!-- 1. PASSCODE LOCK SCREEN (330142) -->
   <div id="passcodeScreen">
     <div class="passcode-card" id="passcodeCard">
       <div class="lock-icon">🔒</div>
@@ -933,25 +1002,25 @@
       </div>
 
       <div class="keypad" id="keypad">
-        <button class="key-btn" data-key="1">1</button>
-        <button class="key-btn" data-key="2">2</button>
-        <button class="key-btn" data-key="3">3</button>
-        <button class="key-btn" data-key="4">4</button>
-        <button class="key-btn" data-key="5">5</button>
-        <button class="key-btn" data-key="6">6</button>
-        <button class="key-btn" data-key="7">7</button>
-        <button class="key-btn" data-key="8">8</button>
-        <button class="key-btn" data-key="9">9</button>
-        <button class="key-btn action-key" data-action="clear">Temizle</button>
-        <button class="key-btn" data-key="0">0</button>
-        <button class="key-btn action-key" data-action="back">⌫</button>
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+        <button type="button" class="key-btn action-key" data-action="clear">Temizle</button>
+        <button type="button" class="key-btn" data-key="0">0</button>
+        <button type="button" class="key-btn action-key" data-action="back">⌫</button>
       </div>
 
       <div class="passcode-hint" id="passcodeHint"></div>
     </div>
   </div>
 
-  <!-- 2. WELCOME OVERLAY -->
+  <!-- 2. WELCOME OVERLAY ("Hoşgeldiiin Bukettt") -->
   <div id="welcomeOverlay">
     <div id="floatingGarden"></div>
     <div class="welcome-center-box" id="welcomeCenterBox">
@@ -960,7 +1029,7 @@
       <p class="welcome-subtitle" id="welcomeSubtitle">
         Çiçekler açtı, kelebekler uçuştu — çark senin için hazır! 💖🌷🐞
       </p>
-      <button class="btn-enter-app" id="enterAppBtn">Çarka Geç ✨</button>
+      <button type="button" class="btn-enter-app" id="enterAppBtn">Çarka Geç ✨</button>
     </div>
   </div>
 
@@ -969,18 +1038,21 @@
     <div class="brand">
       Lucky Wheel<span class="brand-dot">.</span>
     </div>
-    <div class="header-meta">Kişi &amp; Standart Soru Eşleşme Sistemi</div>
+    <div class="header-badges">
+      <span class="turn-badge" id="questionTurnBadge">Sıradaki Soru: #1</span>
+      <span class="header-meta">Sıralı Soru &amp; Vaka Sistemi</span>
+    </div>
   </header>
 
   <main>
     <!-- WHEEL AREA -->
     <section class="card wheel-section" id="personWheelCard">
-      <div class="wheel-wrapper">
+      <div class="wheel-wrapper" id="wheelWrapper">
         <div class="pointer" id="personPointer"></div>
-        <canvas id="personCanvas" width="720" height="720"></canvas>
+        <canvas id="personCanvas"></canvas>
         <div class="center-hub" id="personCenterHub">ÇEVİR</div>
       </div>
-      <button class="btn btn-primary" id="spinPersonBtn">Katılımcı Seç</button>
+      <button type="button" class="btn btn-primary" id="spinPersonBtn">Katılımcı Seç</button>
     </section>
 
     <!-- CONTROLS AREA -->
@@ -1001,28 +1073,28 @@
 
         <div class="input-group">
           <input type="text" id="nameInput" placeholder="Katılımcı adı yazın..." autocomplete="off" />
-          <button class="btn btn-dark" id="addBtn">Ekle</button>
+          <button type="button" class="btn btn-dark" id="addBtn">Ekle</button>
         </div>
 
-        <button class="bulk-toggle" id="bulkToggleBtn">+ Toplu İsim Yapıştır (Satır veya Virgül)</button>
+        <button type="button" class="bulk-toggle" id="bulkToggleBtn">+ Toplu İsim Yapıştır (Satır veya Virgül)</button>
         <div class="bulk-area" id="bulkArea">
           <textarea id="bulkInput" rows="3" placeholder="Her satıra bir isim veya virgülle ayırarak yazın..."></textarea>
-          <button class="btn btn-secondary btn-sm" id="bulkAddBtn">Listeye Aktar</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="bulkAddBtn">Listeye Aktar</button>
         </div>
 
         <div class="participant-list" id="participantList"></div>
 
         <div class="list-actions">
-          <button class="btn btn-secondary btn-sm" id="shuffleBtn">Karıştır</button>
-          <button class="btn btn-secondary btn-sm" id="resetBtn">Listeyi Sıfırla</button>
-          <button class="btn btn-secondary btn-sm" id="clearBtn" style="margin-left:auto; color: var(--accent-red);">Tümünü Sil</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="shuffleBtn">Karıştır</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="resetBtn">Listeyi Sıfırla</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="clearBtn" style="margin-left:auto; color: var(--accent-red);">Tümünü Sil</button>
         </div>
       </section>
 
       <section class="card" id="historyCard">
         <div class="section-header">
           <h2 class="section-title">Çekilenler / Seçilenler</h2>
-          <button class="btn btn-secondary btn-sm" id="clearHistoryBtn">Geçmişi Temizle</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="clearHistoryBtn">Geçmişi Temizle</button>
         </div>
         <div class="history-list" id="historyList">
           <span style="font-size:0.82rem; color:var(--ink-muted);">Henüz seçim yapılmadı.</span>
@@ -1031,26 +1103,21 @@
     </div>
   </main>
 
-  <!-- SELECTED PERSON & MATCHED QUESTION MODAL -->
-  <div class="modal-backdrop" id="winnerModal">
-    <div class="modal-box" id="winnerModalBox">
-      <div class="modal-tag" id="winnerModalTag">Seçilen Kişi</div>
-      <div class="winner-name" id="winnerNameText">—</div>
+  <!-- SELECTED PERSON & SEQUENTIAL QUESTION MODAL (No "×" button, No "2. Eş Seç") -->
+  <div class="modal-backdrop" id="selectedModal">
+    <div class="modal-box" id="selectedModalBox">
+      <div class="modal-tag" id="selectedModalTag">Seçilen Kişi</div>
+      <div class="selected-name" id="selectedNameText">—</div>
 
       <div class="role-callout" id="roleCalloutBox">
         <div id="roleCalloutText"></div>
-        <div class="partner-box" id="partnerDisplayBox" style="display:none;"></div>
       </div>
 
-      <div id="partnerActionRow" style="display:none; margin-bottom:14px;">
-        <button class="btn btn-purple" id="pickPartnerBtn" style="width:100%;">2. Eş Seç (Yedek Havuzdan)</button>
-      </div>
-
-      <!-- Kişiye Özel Eşleşen Standart Soru -->
+      <!-- Sıralı Soru Kartı (4., 5. ve 6. sıralarda Vaka Sorusu) -->
       <div class="matched-question-card" id="matchedQuestionCard">
         <div class="mq-header">
-          <span class="mq-badge" id="mqTopicBadge">Eşleşen Standart Soru</span>
-          <button class="btn btn-secondary btn-sm" id="toggleAnswerBtn" style="padding:3px 9px; font-size:0.74rem;">Cevabı Göster</button>
+          <span class="mq-badge" id="mqTopicBadge">1. Sıra · Standart Soru</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="toggleAnswerBtn" style="padding:3px 9px; font-size:0.74rem;">Cevabı Göster</button>
         </div>
         <div class="mq-text" id="mqTextDisplay">—</div>
         <div class="answer-box" id="answerBox">
@@ -1059,18 +1126,21 @@
         </div>
       </div>
 
-      <!-- Aksiyon Butonları: Gelmedi (Yerine Seç) / Listeye Geri Al / Tamamla -->
-      <div class="modal-actions-grid three-cols">
-        <button class="btn btn-warning" id="absentReplaceBtn">Gelmedi (Yerine Seç)</button>
-        <button class="btn btn-secondary" id="restoreWinnerBtn">Listeye Geri Al</button>
-        <button class="btn btn-green" id="confirmDoneBtn">Tamamla &amp; Devam Et</button>
+      <!-- Aksiyon Butonları -->
+      <div class="modal-actions-grid">
+        <button type="button" class="btn btn-warning" id="absentReplaceBtn">Gelmedi (Yerine Seç)</button>
+        <button type="button" class="btn btn-secondary" id="restoreSelectedBtn">Listeye Geri Al</button>
+        <button type="button" class="btn btn-green" id="confirmDoneBtn">Tamamla &amp; Devam Et</button>
       </div>
     </div>
   </div>
 
+  <!-- Toast Bildirim Kutusu -->
+  <div id="toastBox"></div>
+
   <footer>
     <span>Sunum &amp; Sınıf İçi Etkinlik Modülü</span>
-    <span class="footer-stamp">v5.0 &middot; Direct Question Match</span>
+    <span class="footer-stamp">v5.2 &middot; Sequential Case Edition</span>
   </footer>
 
   <script>
@@ -1160,12 +1230,14 @@
       }
     });
 
+    // Fiziksel klavye desteği
     document.addEventListener('keydown', (e) => {
       if (passcodeScreen.style.display === 'none') return;
       if (e.key >= '0' && e.key <= '9') {
         handleDigitInput(e.key);
       } else if (e.key === 'Backspace') {
         enteredPin = enteredPin.slice(0, -1);
+        passcodeHint.textContent = "";
         updatePinUI(false);
       }
     });
@@ -1202,7 +1274,7 @@
       const emojis = ['💖', '🌸', '🦋', '🌷', '🐞', '🌺', '💕', '🐝', '🌼', '✨', '🌹', '💗'];
       floatingGarden.innerHTML = '';
 
-      for (let i = 0; i < 38; i++) {
+      for (let i = 0; i < 40; i++) {
         const span = document.createElement('span');
         span.className = 'garden-sprite';
         span.textContent = emojis[i % emojis.length];
@@ -1215,8 +1287,8 @@
 
       if (typeof confetti === 'function') {
         confetti({
-          particleCount: 90,
-          spread: 80,
+          particleCount: 95,
+          spread: 85,
           origin: { y: 0.55 },
           colors: ['#FF4D6D', '#FF8FA3', '#FFB3C1', '#F4A261', '#2A9D8F']
         });
@@ -1283,11 +1355,13 @@
           easing: 'easeInOutQuad',
           complete: () => {
             welcomeOverlay.style.display = 'none';
+            resizeCanvas();
             animateMainStageEntrance();
           }
         });
       } else {
         welcomeOverlay.style.display = 'none';
+        resizeCanvas();
       }
     });
 
@@ -1305,19 +1379,11 @@
 
     /**
      * =========================================================================
-     * 2. KATILIMCI LİSTESİ & STANDART SORU EŞLEŞME SİSTEMİ
+     * 2. KATILIMCI LİSTESİ (64 KİŞİ) & SIRALI SORU / VAKA HAVUZU
      * =========================================================================
      */
-    const BEN_KIMIM_LISTESI = [
-      "Neşe Bayram",
-      "Aynur Buse Arı",
-      "Elmas Köseoğlu",
-      "Dilara Yetgin",
-      "Gülsüm Sude Eskioğlu"
-    ];
-
-    // Biri gelmediğinde yerine seçilecek veya "Ben Kimim" için 2. eş olacak havuz
-    const YEDEK_VE_ESLESTIRME_HAVUZU = [
+    // Yedek Havuz (53 isim - gelmeyen kişinin yerine öncelikli seçilir)
+    const YEDEK_HAVUZ = [
       "Aslıhan Sarıkaya",
       "Nedime Selim",
       "Buse Kayatemir",
@@ -1373,103 +1439,126 @@
       "Sultan Aslanova"
     ];
 
-    const BASLANGIC_LISTESI = [
-      ...YEDEK_VE_ESLESTIRME_HAVUZU,
+    // Diğer 6 isim
+    const DIGER_ISIMLER = [
       "Özlem Korkmaz",
       "Ayşegül Arısoy",
       "Sıla Küçükdemirkesen",
       "Ezgi Duru Kekeç",
       "İrem Güneş",
-      "Emine Zeynep Atsan",
+      "Emine Zeynep Atsan"
+    ];
+
+    // Ben Kimim listesi (5 isim)
+    const BEN_KIMIM_LISTESI = [
+      "Neşe Bayram",
+      "Aynur Buse Arı",
+      "Elmas Köseoğlu",
+      "Dilara Yetgin",
+      "Gülsüm Sude Eskioğlu"
+    ];
+
+    const BASLANGIC_LISTESI = [
+      ...YEDEK_HAVUZ,
+      ...DIGER_ISIMLER,
       ...BEN_KIMIM_LISTESI
     ];
 
-    // Standart Soru Havuzu (Her katılımcıya sabit/standart bir soru eşleştirilir)
+    /**
+     * SIRALI SORU HAVUZU:
+     * - 1., 2., 3. sıralar (indeks 0, 1, 2): Standart Soru
+     * - 4., 5., 6. sıralar (indeks 3, 4, 5): VAKA SORUSU (özel vurgulu)
+     * - 7.–12. sıralar (indeks 6–11): Standart Soru
+     */
     const STANDART_SORU_HAVUZU = [
+      // 1. Sıra
       {
+        type: "Standart Soru",
         konu: "Klinik Yaklaşım",
         soru: "Toplum kökenli pnömoni ön tanısıyla polikliniğe başvuran, ek hastalığı olmayan genç bir erişkinde ilk basamak ampirik antibiyotik tercihi nedir?",
         cevap: "Amoksisilin veya makrolid (azitromisin / klaritromisin) ya da doksisiklin."
       },
+      // 2. Sıra
       {
+        type: "Standart Soru",
         konu: "Farmakoloji",
         soru: "Beta-bloker kullanan bir astım hastasında bronkospazm gelişmesinin temel reseptör mekanizması nedir?",
         cevap: "Bronş düz kaslarındaki Beta-2 adrenerjik reseptörlerin blokajı."
       },
+      // 3. Sıra
       {
+        type: "Standart Soru",
         konu: "Hematoloji",
         soru: "Demir eksikliği anemisi ile beta-talasemi taşıyıcılığını hemogram parametreleriyle ayırt etmede kullanılan en pratik indeks nedir?",
         cevap: "Mentzer İndeksi (MCV / RBC oranı; <13 talasemi taşıyıcılığı lehine, >13 demir eksikliği lehinedir)."
       },
+      // 4. Sıra — VAKA SORUSU 1
       {
+        type: "Vaka Sorusu",
+        vakaNo: 1,
+        konu: "Vaka Sorusu 1 · Acil & Kardiyoloji",
+        soru: "62 yaşında hipertansiyon ve diyabet öyküsü olan erkek hasta, 45 dakikadır süren baskı tarzında göğüs ağrısı, soğuk terleme ve sol kola yayılan uyuşma ile acil servise başvuruyor. EKG'de DII, DIII ve aVF derivasyonlarında 3 mm ST elevasyonu izleniyor. En olası tanı, etkilenen koroner arter ve ilk 10 dakikada yapılması gereken temel yaklaşım nedir?",
+        cevap: "Akut İnferior STEMI (çoğunlukla Sağ Koroner Arter - RCA tıkanıklığı). İlk yaklaşımda 300 mg çiğnenebilir aspirin, P2Y12 inhibitörü, antikoagülasyon, sağ ventrikül tutulumunu dışlamak için V4R EKG çekimi (sağ tutulum varsa nitrattan kaçınılır) ve <90 dakikada primer PKG planlanır."
+      },
+      // 5. Sıra — VAKA SORUSU 2
+      {
+        type: "Vaka Sorusu",
+        vakaNo: 2,
+        konu: "Vaka Sorusu 2 · Endokrinoloji",
+        soru: "24 yaşında Tip 1 DM tanılı kadın hasta, 2 gündür süren bulantı, kusma, karın ağrısı ve derin-hızlı solunum (Kussmaul) ile acile getiriliyor. Kan glukozu 460 mg/dL, arteriyel pH 7.14, HCO3 11 mEq/L, idrar ketonu +++ ve serum potasyumu 3.1 mEq/L ölçülüyor. Bu hastada IV insülin infüzyonu öncesi ilk öncelikli tedavi adımı ne olmalıdır?",
+        cevap: "Diyabetik Ketoasidoz (DKA). Serum K+ <3.3 mEq/L olduğu için insülin infüzyonu kesinlikle ertelenmeli; önce IV %0.9 NaCl sıvı resüsitasyonu ile birlikte potasyum replasmanı yapılarak serum K+ >3.3 mEq/L düzeyine çıkarılmalıdır."
+      },
+      // 6. Sıra — VAKA SORUSU 3
+      {
+        type: "Vaka Sorusu",
+        vakaNo: 3,
+        konu: "Vaka Sorusu 3 · Göğüs & Vasküler",
+        soru: "Ortopedik kalça protezi ameliyatından 6 gün sonra ani başlayan nefes darlığı, plöritik göğüs ağrısı ve taşikardi (118/dk) gelişen 56 yaşındaki hastada SpO2 %88, kan basıncı 115/75 mmHg ölçülüyor. Hemodinamik olarak stabil bu hastada en olası tanı ve kesin tanı için altın standart görüntüleme yöntemi nedir?",
+        cevap: "Akut Pulmoner Tromboemboli (PTE). Hemodinamik olarak stabil ve yüksek klinik olasılıklı hastada kesin tanı için altın standart görüntüleme Bilgisayarlı Tomografi Pulmoner Anjiyografi (BTPA) yöntemidir."
+      },
+      // 7. Sıra
+      {
+        type: "Standart Soru",
         konu: "Acil Tıp",
         soru: "Anafilaksi tablosuyla gelen erişkin bir hastada ilk uygulanması gereken ilaç, dozu ve uygulama yolu nedir?",
         cevap: "Adrenalin (Epinefrin) 0.3 - 0.5 mg (1:1000'lik solüsyondan), uyluk anterolateraline intramüsküler (IM)."
       },
+      // 8. Sıra
       {
+        type: "Standart Soru",
         konu: "Nefroloji",
         soru: "Nefrotik sendromda gelişen ödemin klasik 'underfill' hipotezindeki temel başlangıç basamağı nedir?",
         cevap: "Masif proteinüriye bağlı hipoalbüminemi ve plazma onkotik basıncının düşmesi."
       },
+      // 9. Sıra
       {
+        type: "Standart Soru",
         konu: "Gastroenteroloji",
         soru: "Akut pankreatitin en sık iki etiyolojik nedeni nedir?",
         cevap: "Safra taşları (biliyer) ve alkol kullanımı."
       },
+      // 10. Sıra
       {
-        konu: "Kardiyoloji",
-        soru: "Akut ST elevasyonlu miyokard enfarktüsünde (STEMI) reperfüzyon tedavisi için kapı-balon (primer PKG) hedef süresi en fazla kaç dakikadır?",
-        cevap: "90 dakika (PKG merkezi olmayan hastaneye başvuruda 120 dakika)."
-      },
-      {
-        konu: "Endokrinoloji",
-        soru: "Diyabetik ketoasidoz (DKA) tedavisinde intravenöz insülin infüzyonuna başlamadan önce mutlaka kontrol edilmesi gereken elektrolit hangisidir?",
-        cevap: "Serum Potasyum (K+) düzeyi (<3.3 mEq/L ise önce potasyum replasmanı yapılır)."
-      },
-      {
+        type: "Standart Soru",
         konu: "Enfeksiyon",
         soru: "Akut bakteriyel menenjit şüphesi olan erişkin bir hastada en sık izole edilen etken mikroorganizma hangisidir?",
         cevap: "Streptococcus pneumoniae."
       },
+      // 11. Sıra
       {
+        type: "Standart Soru",
         konu: "Pediatri",
         soru: "Prematüre doğan bebeklerde rutin çocukluk çağı aşılamasına hangi yaş esas alınarak başlanır?",
         cevap: "Düzeltilmiş yaşa bakılmaksızın kronolojik (takvim) yaşına göre tam doz olarak başlanır."
       },
+      // 12. Sıra
       {
-        konu: "Göğüs Hastalıkları",
-        soru: "KOAH akut alevlenmesinde hastaneye yatış endikasyonu oluşturan temel arteriyel kan gazı bulgusu nedir?",
-        cevap: "Yeni gelişen veya kötüleşen hiperkapni (PaCO2 > 45 mmHg) ve respiratuar asidoz (pH < 7.35)."
-      },
-      {
+        type: "Standart Soru",
         konu: "Nöroloji",
         soru: "Akut iskemik inme ile başvuran bir hastada intravenöz alteplaz (tPA) uygulaması için standart terapötik zaman penceresi kaç saattir?",
         cevap: "Semptom başlangıcından itibaren ilk 4.5 saat."
       }
     ];
-
-    // Kişiye Özel Soru Eşleştirme Tablosu:
-    // İsterseniz belirli bir kişiye özel soru atamak için buraya ekleyebilirsiniz:
-    // Örn: "Aslıhan Sarıkaya": { konu: "Özel Soru", soru: "...", cevap: "..." }
-    const KISIYE_OZEL_SORULAR = {};
-
-    // Her katılımcıya başlangıçta standart bir soru eşleştiren fonksiyon
-    function getMatchedQuestionForPerson(personName) {
-      const normalized = normalizeName(personName);
-      if (KISIYE_OZEL_SORULAR[personName]) {
-        return KISIYE_OZEL_SORULAR[personName];
-      }
-      const idxInMaster = BASLANGIC_LISTESI.findIndex(p => normalizeName(p) === normalized);
-      if (idxInMaster !== -1) {
-        return STANDART_SORU_HAVUZU[idxInMaster % STANDART_SORU_HAVUZU.length];
-      }
-      // Sonradan elle eklenen isimler için deterministik standart eşleşme
-      let hash = 0;
-      for (let i = 0; i < normalized.length; i++) {
-        hash = (hash * 31 + normalized.charCodeAt(i)) >>> 0;
-      }
-      return STANDART_SORU_HAVUZU[hash % STANDART_SORU_HAVUZU.length];
-    }
 
     const PALETTE = [
       "#1D3557",
@@ -1484,20 +1573,23 @@
       "#588157"
     ];
 
-    // Durum Değişkenleri
+    // Uygulama Durumu
     let participants = [...BASLANGIC_LISTESI];
     let history = [];
     let personAngle = 0;
     let isPersonSpinning = false;
     let lastSelected = null;
     let lastSelectedWasRemoved = false;
+    let currentQuestionIndex = 0; // 0 = 1. Soru, 3 = 4. Soru (Vaka 1), 4 = 5. Soru (Vaka 2), 5 = 6. Soru (Vaka 3)
 
     // DOM Referansları
+    const wheelWrapper = document.getElementById('wheelWrapper');
     const personCanvas = document.getElementById('personCanvas');
     const personCtx = personCanvas.getContext('2d');
     const spinPersonBtn = document.getElementById('spinPersonBtn');
     const personCenterHub = document.getElementById('personCenterHub');
     const personPointer = document.getElementById('personPointer');
+    const questionTurnBadge = document.getElementById('questionTurnBadge');
 
     const nameInput = document.getElementById('nameInput');
     const addBtn = document.getElementById('addBtn');
@@ -1514,16 +1606,13 @@
     const historyListEl = document.getElementById('historyList');
     const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
-    // Seçilen Kişi + Soru Modal Referansları
-    const winnerModal = document.getElementById('winnerModal');
-    const winnerModalBox = document.getElementById('winnerModalBox');
-    const winnerModalTag = document.getElementById('winnerModalTag');
-    const winnerNameText = document.getElementById('winnerNameText');
+    // Seçilen Kişi + Sıralı Soru Modal Referansları
+    const selectedModal = document.getElementById('selectedModal');
+    const selectedModalBox = document.getElementById('selectedModalBox');
+    const selectedModalTag = document.getElementById('selectedModalTag');
+    const selectedNameText = document.getElementById('selectedNameText');
     const roleCalloutBox = document.getElementById('roleCalloutBox');
     const roleCalloutText = document.getElementById('roleCalloutText');
-    const partnerDisplayBox = document.getElementById('partnerDisplayBox');
-    const partnerActionRow = document.getElementById('partnerActionRow');
-    const pickPartnerBtn = document.getElementById('pickPartnerBtn');
 
     const matchedQuestionCard = document.getElementById('matchedQuestionCard');
     const mqTopicBadge = document.getElementById('mqTopicBadge');
@@ -1533,11 +1622,22 @@
     const toggleAnswerBtn = document.getElementById('toggleAnswerBtn');
 
     const absentReplaceBtn = document.getElementById('absentReplaceBtn');
-    const restoreWinnerBtn = document.getElementById('restoreWinnerBtn');
+    const restoreSelectedBtn = document.getElementById('restoreSelectedBtn');
     const confirmDoneBtn = document.getElementById('confirmDoneBtn');
+    const toastBox = document.getElementById('toastBox');
+
+    let toastTimer = null;
+    function showToast(message) {
+      toastBox.textContent = message;
+      toastBox.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastBox.classList.remove('show');
+      }, 2800);
+    }
 
     function normalizeName(str) {
-      return str.trim().toLocaleLowerCase('tr-TR');
+      return String(str).trim().toLocaleLowerCase('tr-TR');
     }
 
     function isBenKimimName(name) {
@@ -1547,7 +1647,25 @@
 
     function isYedekHavuzName(name) {
       const target = normalizeName(name);
-      return YEDEK_VE_ESLESTIRME_HAVUZU.some(item => normalizeName(item) === target);
+      return YEDEK_HAVUZ.some(item => normalizeName(item) === target);
+    }
+
+    function getCurrentQuestion() {
+      const idx = currentQuestionIndex % STANDART_SORU_HAVUZU.length;
+      return {
+        orderNumber: currentQuestionIndex + 1,
+        slotNumber: idx + 1,
+        data: STANDART_SORU_HAVUZU[idx]
+      };
+    }
+
+    function updateTurnBadge() {
+      const qInfo = getCurrentQuestion();
+      const isVaka = qInfo.data.type === "Vaka Sorusu";
+      questionTurnBadge.textContent = isVaka
+        ? `Sıradaki Soru: #${qInfo.orderNumber} (Vaka)`
+        : `Sıradaki Soru: #${qInfo.orderNumber}`;
+      questionTurnBadge.classList.toggle('is-vaka', isVaka);
     }
 
     // İbre Sekme Animasyonu
@@ -1563,7 +1681,7 @@
       });
     }
 
-    // Ses Efektleri
+    // Web Audio API Ses Efektleri
     let audioCtx = null;
     function playTick() {
       try {
@@ -1583,9 +1701,10 @@
       } catch (e) {}
     }
 
-    function playWinSound() {
+    function playSelectSound() {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
         const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
@@ -1602,13 +1721,28 @@
       } catch (e) {}
     }
 
+    // Duyarlı Canvas Boyutlandırma
+    function resizeCanvas() {
+      const rect = wheelWrapper.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(260, Math.floor(rect.width));
+      personCanvas.width = size * dpr;
+      personCanvas.height = size * dpr;
+      personCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPersonWheel();
+    }
+
     // Çark Çizici
     function drawPersonWheel() {
-      const width = personCanvas.width;
-      const height = personCanvas.height;
+      const dpr = window.devicePixelRatio || 1;
+      const width = personCanvas.width / dpr;
+      const height = personCanvas.height / dpr;
+      if (width <= 0) return;
+
       const cx = width / 2;
       const cy = height / 2;
-      const radius = width / 2 - 4;
+      const radius = width / 2 - 2;
 
       personCtx.clearRect(0, 0, width, height);
 
@@ -1618,10 +1752,10 @@
         personCtx.fillStyle = '#EAE8E0';
         personCtx.fill();
         personCtx.fillStyle = '#5C5B57';
-        personCtx.font = '700 24px Inter, sans-serif';
+        personCtx.font = '700 18px Inter, sans-serif';
         personCtx.textAlign = 'center';
         personCtx.textBaseline = 'middle';
-        personCtx.fillText('Katılımcı Ekleyin', cx, cy);
+        personCtx.fillText('Katılımcı Ekleyin', cx, cy - 52);
         return;
       }
 
@@ -1640,7 +1774,7 @@
         personCtx.fillStyle = color;
         personCtx.fill();
 
-        personCtx.lineWidth = participants.length > 40 ? 1.2 : 2.2;
+        personCtx.lineWidth = participants.length > 40 ? 1 : 2;
         personCtx.strokeStyle = '#111111';
         personCtx.stroke();
 
@@ -1651,16 +1785,16 @@
         personCtx.textBaseline = 'middle';
         personCtx.fillStyle = lightBgs.includes(color) ? '#111111' : '#FFFFFF';
 
-        let fontSize = 24;
-        if (participants.length > 50) fontSize = 11.5;
-        else if (participants.length > 35) fontSize = 14;
-        else if (participants.length > 20) fontSize = 17;
-        else if (participants.length > 10) fontSize = 21;
+        let fontSize = 17;
+        if (participants.length > 50) fontSize = 8.5;
+        else if (participants.length > 35) fontSize = 10.5;
+        else if (participants.length > 20) fontSize = 13;
+        else if (participants.length > 10) fontSize = 15;
 
         personCtx.font = `800 ${fontSize}px Inter, sans-serif`;
         const maxLen = participants.length > 40 ? 22 : 18;
         const text = labelText.length > maxLen ? labelText.slice(0, maxLen - 1) + '…' : labelText;
-        personCtx.fillText(text, radius - 22, 0);
+        personCtx.fillText(text, radius - 14, 0);
         personCtx.restore();
       });
     }
@@ -1736,7 +1870,7 @@
       requestAnimationFrame(animate);
     }
 
-    // Seçilen Kişiyi ve Eşleşen Standart Sorusunu Göster
+    // Seçilen Kişiyi ve Sıradaki Soruyu (4, 5, 6. sıralarda Vaka Sorusu) Göster
     function presentSelectedPerson(selectedIndex, isReplacement = false) {
       const selectedPerson = participants[selectedIndex];
       if (!selectedPerson) return;
@@ -1747,48 +1881,56 @@
         status: isReplacement ? 'replacement' : 'selected'
       });
 
-      // Rol bilgisini düzenle
+      // Rol bilgisini düzenle ("2. Eş Seç" tamamen kaldırıldı)
       roleCalloutBox.classList.remove('visible');
-      partnerDisplayBox.style.display = 'none';
-      partnerActionRow.style.display = 'none';
 
       if (isReplacement) {
-        winnerModalTag.className = 'modal-tag replaced';
-        winnerModalTag.textContent = 'Gelmedi Yerine Seçilen Kişi';
+        selectedModalTag.className = 'modal-tag replaced';
+        selectedModalTag.textContent = 'Gelmedi Yerine Seçilen Kişi';
       } else if (isBenKimimName(selectedPerson)) {
-        winnerModalTag.className = 'modal-tag purple';
-        winnerModalTag.textContent = 'Ben Kimim Turu';
+        selectedModalTag.className = 'modal-tag purple';
+        selectedModalTag.textContent = 'Ben Kimim Turu';
       } else {
-        winnerModalTag.className = 'modal-tag';
-        winnerModalTag.textContent = 'Seçilen Kişi';
+        selectedModalTag.className = 'modal-tag';
+        selectedModalTag.textContent = 'Seçilen Kişi';
       }
 
       if (isBenKimimName(selectedPerson)) {
-        roleCalloutText.textContent = 'Bu katılımcı "Ben Kimim" oyunu için seçildi.';
+        roleCalloutText.textContent = 'Bu katılımcı "Ben Kimim" turu için seçildi.';
         roleCalloutBox.classList.add('visible');
-        partnerActionRow.style.display = 'block';
       }
 
       // Otomatik listeden çıkarma
       if (autoRemoveToggle.checked) {
         participants.splice(selectedIndex, 1);
         lastSelectedWasRemoved = true;
-        restoreWinnerBtn.style.display = 'inline-flex';
+        restoreSelectedBtn.style.display = 'inline-flex';
       } else {
         lastSelectedWasRemoved = false;
-        restoreWinnerBtn.style.display = 'none';
+        restoreSelectedBtn.style.display = 'none';
       }
 
-      // Kişiye Özel Standart Soru Eşleşmesi
-      const matchedQ = getMatchedQuestionForPerson(selectedPerson);
-      mqTopicBadge.textContent = `Standart Soru · ${matchedQ.konu}`;
-      mqTextDisplay.textContent = matchedQ.soru;
-      answerTextDisplay.textContent = matchedQ.cevap;
+      // Sıradaki Soruyu Yükle (currentQuestionIndex değiştirilmez; sadece Tamamla & Devam Et ile ilerler)
+      const qInfo = getCurrentQuestion();
+      const qData = qInfo.data;
+      const isVaka = qData.type === "Vaka Sorusu";
+
+      matchedQuestionCard.classList.toggle('vaka-highlight', isVaka);
+      mqTopicBadge.classList.toggle('vaka-badge', isVaka);
+
+      if (isVaka) {
+        mqTopicBadge.textContent = `${qInfo.orderNumber}. Sıra · ${qData.konu}`;
+      } else {
+        mqTopicBadge.textContent = `${qInfo.orderNumber}. Sıra · Standart Soru · ${qData.konu}`;
+      }
+
+      mqTextDisplay.textContent = qData.soru;
+      answerTextDisplay.textContent = qData.cevap;
       answerBox.classList.remove('visible');
       toggleAnswerBtn.textContent = 'Cevabı Göster';
 
       renderAll();
-      playWinSound();
+      playSelectSound();
 
       if (typeof confetti === 'function') {
         confetti({
@@ -1798,19 +1940,19 @@
         });
       }
 
-      winnerNameText.textContent = selectedPerson;
-      winnerModal.classList.add('active');
+      selectedNameText.textContent = selectedPerson;
+      selectedModal.classList.add('active');
 
       if (typeof anime !== 'undefined') {
         anime({
-          targets: winnerModalBox,
+          targets: selectedModalBox,
           scale: [0.8, 1],
           opacity: [0, 1],
           duration: 380,
           easing: 'easeOutElastic(1, .75)'
         });
         anime({
-          targets: winnerNameText,
+          targets: selectedNameText,
           scale: [0.85, 1.06, 1],
           duration: 460,
           delay: 80,
@@ -1819,14 +1961,14 @@
       }
     }
 
-    // "Gelmedi (Yerine Seç)" Butonu İşlevi
+    // 1. "Gelmedi (Yerine Seç)" Butonu:
+    // Mevcut kişiyi "Gelmedi" olarak işaretler, çarktan düşürür, yedek havuzdan yeni kişi seçer
+    // ve AYNI soru sırasını (currentQuestionIndex) korur.
     absentReplaceBtn.addEventListener('click', () => {
-      // Şu anki kişiyi geçmişte "Gelmedi" olarak işaretle
       if (history.length > 0 && lastSelected && history[0].name === lastSelected) {
         history[0].status = 'absent';
       }
 
-      // Eğer otomatik çıkarma kapalıysa bile gelmeyen kişiyi aktif çarktan düşür
       if (!lastSelectedWasRemoved && lastSelected) {
         const idx = participants.findIndex(p => normalizeName(p) === normalizeName(lastSelected));
         if (idx !== -1) participants.splice(idx, 1);
@@ -1834,12 +1976,12 @@
 
       if (participants.length === 0) {
         renderAll();
-        winnerModal.classList.remove('active');
-        alert('Listede yerine seçilecek başka katılımcı kalmadı.');
+        selectedModal.classList.remove('active');
+        showToast('Listede yerine seçilecek başka katılımcı kalmadı.');
         return;
       }
 
-      // Öncelikli olarak yedek havuzda aktif olanlardan, yoksa kalan katılımcılardan birini seç
+      // Öncelikli olarak aktif Yedek Havuzdan, yoksa kalan katılımcılardan seç
       const activeBackupIndices = [];
       participants.forEach((p, idx) => {
         if (isYedekHavuzName(p)) activeBackupIndices.push(idx);
@@ -1852,40 +1994,32 @@
       presentSelectedPerson(replacementIndex, true);
     });
 
-    // "Ben Kimim" için Yedek Havuzdan 2. Eş Seçimi
-    pickPartnerBtn.addEventListener('click', () => {
-      const availablePartners = participants.filter(p => isYedekHavuzName(p));
-      const pool = availablePartners.length > 0 ? availablePartners : participants;
-
-      if (pool.length === 0) {
-        partnerDisplayBox.textContent = 'Havuzda eşleştirilecek aktif isim kalmadı.';
-        partnerDisplayBox.style.display = 'block';
-        return;
+    // 2. "Listeye Geri Al" Butonu:
+    // Kişiyi katılımcı listesinin EN SONUNA geri ekler ve soru sırasını ilerletmez.
+    function appendNameToBack(name) {
+      const clean = name.trim();
+      if (!clean) return;
+      const exists = participants.some(p => normalizeName(p) === normalizeName(clean));
+      if (!exists) {
+        participants.push(clean);
       }
+    }
 
-      const chosenPartner = pool[Math.floor(Math.random() * pool.length)];
-      partnerDisplayBox.textContent = `2. Eş Seçildi: ${chosenPartner}`;
-      partnerDisplayBox.style.display = 'block';
-
-      if (typeof anime !== 'undefined') {
-        anime({
-          targets: partnerDisplayBox,
-          scale: [0.9, 1],
-          opacity: [0, 1],
-          duration: 320,
-          easing: 'easeOutBack'
-        });
+    restoreSelectedBtn.addEventListener('click', () => {
+      if (lastSelected && lastSelectedWasRemoved) {
+        appendNameToBack(lastSelected);
+        lastSelectedWasRemoved = false;
+        renderAll();
       }
+      selectedModal.classList.remove('active');
+    });
 
-      if (autoRemoveToggle.checked) {
-        const idx = participants.findIndex(p => normalizeName(p) === normalizeName(chosenPartner));
-        if (idx !== -1) {
-          participants.splice(idx, 1);
-          history.unshift({ name: `${chosenPartner} (2. Eş)`, status: 'partner' });
-          renderAll();
-        }
-      }
-      playWinSound();
+    // 3. "Tamamla & Devam Et" Butonu:
+    // Soru sırasını bir sonrakine ilerletir ve pencereyi kapatır.
+    confirmDoneBtn.addEventListener('click', () => {
+      currentQuestionIndex++;
+      updateTurnBadge();
+      selectedModal.classList.remove('active');
     });
 
     // Cevabı Göster / Gizle
@@ -1903,37 +2037,16 @@
       }
     });
 
-    // Listeye Geri Ekleme (Her zaman sıranın EN ARKASINA ekler)
-    function appendNameToBack(name) {
-      const clean = name.trim();
-      if (!clean) return;
-      const exists = participants.some(p => normalizeName(p) === normalizeName(clean));
-      if (!exists) {
-        participants.push(clean);
-      }
-    }
-
-    restoreWinnerBtn.addEventListener('click', () => {
-      if (lastSelected && lastSelectedWasRemoved) {
-        appendNameToBack(lastSelected);
-        lastSelectedWasRemoved = false;
-        renderAll();
-      }
-      winnerModal.classList.remove('active');
-    });
-
-    confirmDoneBtn.addEventListener('click', () => {
-      winnerModal.classList.remove('active');
-    });
-
     function renderAll() {
       drawPersonWheel();
       renderParticipants();
       renderHistory();
+      updateTurnBadge();
     }
 
     function renderParticipants() {
       countBadge.textContent = participants.length;
+      spinPersonBtn.disabled = participants.length === 0 || isPersonSpinning;
       participantListEl.innerHTML = '';
 
       if (participants.length === 0) {
@@ -1960,6 +2073,7 @@
         left.appendChild(text);
 
         const delBtn = document.createElement('button');
+        delBtn.type = 'button';
         delBtn.className = 'remove-btn';
         delBtn.innerHTML = '&times;';
         delBtn.title = 'Listeden Çıkar';
@@ -1983,7 +2097,6 @@
 
       historyListEl.innerHTML = '';
       history.forEach((item, i) => {
-        const baseName = item.name.replace(/\s*\(2\. Eş\)$/, '');
         const chip = document.createElement('div');
         chip.className = 'history-chip' + (item.status === 'absent' ? ' absent' : '');
 
@@ -1993,12 +2106,13 @@
 
         chip.innerHTML = `<span>#${history.length - i} ${escapeHtml(item.name)}${suffix}</span>`;
 
-        if (!participants.some(p => normalizeName(p) === normalizeName(baseName))) {
+        if (!participants.some(p => normalizeName(p) === normalizeName(item.name))) {
           const backBtn = document.createElement('button');
+          backBtn.type = 'button';
           backBtn.textContent = '+Geri Al';
           backBtn.title = 'Sıranın sonuna geri ekle';
           backBtn.onclick = () => {
-            appendNameToBack(baseName);
+            appendNameToBack(item.name);
             renderAll();
           };
           chip.appendChild(backBtn);
@@ -2066,7 +2180,9 @@
 
     resetBtn.addEventListener('click', () => {
       participants = [...BASLANGIC_LISTESI];
+      currentQuestionIndex = 0;
       renderAll();
+      showToast('Liste (64 kişi) ve soru sırası (#1) sıfırlandı.');
     });
 
     clearBtn.addEventListener('click', () => {
@@ -2082,9 +2198,11 @@
     // Çark Tetikleyicileri
     spinPersonBtn.addEventListener('click', spinPersonWheel);
     personCenterHub.addEventListener('click', spinPersonWheel);
+    window.addEventListener('resize', resizeCanvas);
 
-    // İlk Çizim
+    // Başlangıç
     renderAll();
+    resizeCanvas();
   </script>
 </body>
 </html>
