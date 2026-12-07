@@ -1,14 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lucky Wheel</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #F4F3EE;
@@ -21,98 +16,170 @@
       --accent-blue: #1D3557;
       --accent-yellow: #F4A261;
       --accent-green: #2A9D8F;
+      --accent-purple: #5E548E;
       --radius: 6px;
       --shadow: 4px 4px 0px #111111;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
     }
 
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
     }
 
     body {
       background-color: var(--bg);
       color: var(--ink);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--font-sans);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
     }
 
-    .swiss-card {
+    header {
+      border-bottom: 2px solid var(--border);
+      background: var(--surface);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      display: flex;
+      align-items: baseline;
+      user-select: none;
+    }
+
+    .brand-dot {
+      color: var(--accent-red);
+    }
+
+    .stage-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stage-tab {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .stage-tab.active {
+      background: var(--ink);
+      color: var(--surface);
+      box-shadow: 2px 2px 0px var(--accent-red);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 28px;
+    }
+
+    .stage-view {
+      display: none;
+    }
+
+    .stage-view.active {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .stage-view.question-layout.active {
+      grid-template-columns: 1fr;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 920px) {
+      .stage-view.active {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
       background: var(--surface);
       border: 2px solid var(--border);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
+      padding: 24px;
     }
 
-    .swiss-btn {
-      font-weight: 700;
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
-      display: inline-flex;
+    .wheel-section {
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      position: relative;
     }
 
-    .swiss-btn:hover:not(:disabled) {
-      transform: translate(-1px, -1px);
-    }
-
-    .swiss-btn:active:not(:disabled) {
-      transform: translate(2px, 2px);
-      box-shadow: 0px 0px 0px var(--border) !important;
-    }
-
-    .swiss-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .swiss-btn-primary {
-      background: var(--accent-red);
-      color: #FFFFFF;
-      box-shadow: 3px 3px 0px var(--border);
-    }
-
-    .swiss-btn-primary:hover:not(:disabled) {
-      background: #B91C1C;
-    }
-
-    .swiss-btn-secondary {
-      background: var(--surface);
-      color: var(--ink);
-      box-shadow: 2px 2px 0px var(--border);
-    }
-
-    .swiss-btn-secondary:hover:not(:disabled) {
+    .active-contestant-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
       background: var(--surface-alt);
-    }
-
-    .swiss-btn-dark {
-      background: var(--ink);
-      color: var(--surface);
-      box-shadow: 2px 2px 0px var(--ink-muted);
-    }
-
-    .swiss-input {
       border: 2px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      color: var(--ink);
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
 
-    .swiss-input:focus {
-      outline: none;
-      background: #FFFDF7;
+    .active-contestant-banner.visible {
+      display: inline-flex;
     }
 
-    /* Pointer at top */
+    .active-contestant-banner span.name-pill {
+      background: var(--accent-yellow);
+      border: 1.5px solid var(--border);
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-weight: 800;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      margin: 10px 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
     .pointer {
       position: absolute;
       top: -14px;
@@ -125,7 +192,6 @@
       border-top: 32px solid var(--accent-red);
       filter: drop-shadow(0 3px 0 #111111);
       z-index: 10;
-      pointer-events: none;
     }
 
     .pointer::after {
@@ -140,13 +206,163 @@
       border-radius: 50%;
     }
 
-    /* Toggle Switch */
+    .center-hub {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      background: var(--ink);
+      color: var(--surface);
+      border: 3px solid var(--surface);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 0 0 2px var(--border);
+      z-index: 5;
+      transition: transform 0.1s ease;
+    }
+
+    .center-hub:active {
+      transform: scale(0.95);
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 11px 18px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--border);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      box-shadow: 3px 3px 0px var(--border);
+      font-size: 1.02rem;
+      padding: 14px 34px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #B91C1C;
+    }
+
+    .btn-blue {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 3px 3px 0px var(--border);
+      font-size: 1.02rem;
+      padding: 14px 34px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .btn-blue:hover:not(:disabled) {
+      background: #15263E;
+    }
+
+    .btn-purple {
+      background: var(--accent-purple);
+      color: #FFFFFF;
+      box-shadow: 2px 2px 0px var(--border);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 2px 2px 0px var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn-dark {
+      background: var(--ink);
+      color: var(--surface);
+      box-shadow: 2px 2px 0px var(--ink-muted);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      box-shadow: 2px 2px 0px var(--border);
+    }
+
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      background: var(--accent-yellow);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-alt);
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
     .switch {
       position: relative;
       display: inline-block;
-      width: 44px;
-      height: 24px;
-      flex-shrink: 0;
+      width: 42px;
+      height: 22px;
     }
 
     .switch input {
@@ -160,9 +376,9 @@
       cursor: pointer;
       inset: 0;
       background-color: #CCC;
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       transition: 0.2s;
-      border-radius: 24px;
+      border-radius: 22px;
     }
 
     .slider:before {
@@ -171,7 +387,7 @@
       height: 14px;
       width: 14px;
       left: 3px;
-      bottom: 3px;
+      bottom: 2.5px;
       background-color: var(--ink);
       transition: 0.2s;
       border-radius: 50%;
@@ -182,227 +398,722 @@
     }
 
     input:checked + .slider:before {
-      transform: translateX(20px);
+      transform: translateX(19px);
       background-color: #FFFFFF;
     }
 
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      background: #FFFDF7;
+    }
+
+    .bulk-toggle {
+      font-size: 0.8rem;
+      color: var(--accent-blue);
+      font-weight: 700;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    .bulk-area {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .bulk-area.open {
+      display: flex;
+    }
+
+    .participant-list {
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+    }
+
+    .participant-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      border-bottom: 1px solid #D5D3CA;
+      font-size: 0.86rem;
+      font-weight: 600;
+      background: var(--surface);
+    }
+
+    .participant-item:last-child {
+      border-bottom: none;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-swatch {
+      width: 11px;
+      height: 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--ink-muted);
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .remove-btn:hover {
+      background: #FEE2E2;
+      color: var(--accent-red);
+    }
+
+    .list-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 36px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .history-chip {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-chip button {
+      background: none;
+      border: none;
+      font-size: 0.75rem;
+      cursor: pointer;
+      color: var(--accent-blue);
+      font-weight: 800;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      box-shadow: 8px 8px 0px var(--border);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      padding: 36px 28px 28px;
+      text-align: center;
+      position: relative;
+      animation: popIn 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-box.question-popup {
+      max-width: 600px;
+      animation: suddenBurst 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
     @keyframes popIn {
-      from { transform: scale(0.9); opacity: 0; }
+      from { transform: scale(0.88); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
 
-    .animate-pop-in {
-      animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    @keyframes suddenBurst {
+      0% { transform: scale(0.65) translateY(24px); opacity: 0; }
+      75% { transform: scale(1.03) translateY(-3px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
     }
 
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .modal-close-x {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      background: transparent;
+      border: 1.5px solid transparent;
+      border-radius: 4px;
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    ::-webkit-scrollbar-track {
+
+    .modal-close-x:hover {
       background: var(--surface-alt);
+      color: var(--ink);
     }
-    ::-webkit-scrollbar-thumb {
-      background: var(--ink);
-      border-radius: 3px;
+
+    .modal-tag {
+      display: inline-block;
+      background: var(--accent-yellow);
+      border: 1.5px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .modal-tag.blue {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+    }
+
+    .modal-tag.purple {
+      background: var(--accent-purple);
+      color: #FFFFFF;
+    }
+
+    .winner-name {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+
+    .role-callout {
+      display: none;
+      background: #EDE9FE;
+      border: 2px solid var(--accent-purple);
+      color: #2E1065;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .role-callout.visible {
+      display: block;
+    }
+
+    .partner-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1.5px dashed var(--accent-purple);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .winner-sub {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #166534;
+      background: #DCFCE7;
+      border: 1.5px solid #86EFAC;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+
+    .winner-sub.kept {
+      color: var(--ink-muted);
+      background: var(--surface-alt);
+      border-color: #D5D3CA;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .modal-actions.triple {
+      grid-template-columns: 1fr;
+    }
+
+    .question-text {
+      font-size: 1.18rem;
+      font-weight: 700;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .answer-box {
+      display: none;
+      background: #FEF9C3;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      text-align: left;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .answer-box.visible {
+      display: block;
+    }
+
+    .answer-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent-red);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    footer {
+      border-top: 2px solid var(--border);
+      background: var(--surface);
+      padding: 12px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-stamp {
+      font-family: var(--font-mono);
+      user-select: none;
     }
   </style>
 </head>
 <body>
 
-  <!-- Üst Başlık -->
-  <header class="border-b-2 border-[#111111] bg-white px-5 sm:px-8 py-4 flex justify-between items-center">
-    <div class="text-2xl font-black tracking-tight flex items-baseline select-none">
-      Lucky Wheel<span class="text-[#D62828]">.</span>
+  <header>
+    <div class="brand">
+      Lucky Wheel<span class="brand-dot">.</span>
     </div>
-    <div class="text-xs font-mono text-[#5C5B57] uppercase tracking-wider">
-      Rastgele Seçim Aracı
+    <div class="stage-tabs">
+      <button class="stage-tab active" id="tabPersonBtn">1. Kişi Çarkı</button>
+      <button class="stage-tab" id="tabQuestionBtn">2. Soru Çarkı</button>
     </div>
   </header>
 
-  <!-- Ana İçerik -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+  <main>
+    <!-- STAGE 1: PERSON WHEEL -->
+    <div class="stage-view active" id="personStage">
+      <section class="card wheel-section">
+        <div class="wheel-wrapper">
+          <div class="pointer"></div>
+          <canvas id="personCanvas" width="720" height="720"></canvas>
+          <div class="center-hub" id="personCenterHub">ÇEVİR</div>
+        </div>
+        <button class="btn btn-primary" id="spinPersonBtn">Katılımcı Seç</button>
+      </section>
 
-    <!-- Sol Sütun: Çark -->
-    <section class="lg:col-span-7 swiss-card p-6 sm:p-8 flex flex-col items-center justify-center relative">
-      <div id="wheelWrapper" class="relative w-full max-w-[440px] aspect-square my-3 flex items-center justify-center select-none">
-        <div class="pointer"></div>
-        <canvas id="wheelCanvas" class="w-full h-full block rounded-full border-[3px] border-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.12)]"></canvas>
-        <button id="centerHub" type="button" class="absolute w-[60px] h-[60px] bg-[#111111] text-white border-[3px] border-white rounded-full flex items-center justify-center font-extrabold text-xs tracking-wider cursor-pointer shadow-[0_0_0_2px_#111111] z-10 active:scale-95 transition-transform">
-          ÇEVİR
-        </button>
+      <div class="controls-column">
+        <section class="card">
+          <div class="section-header">
+            <h2 class="section-title">Katılımcılar</h2>
+            <span class="badge" id="countBadge">0</span>
+          </div>
+
+          <div class="toggle-row">
+            <span>Çekileni listeden otomatik çıkar</span>
+            <label class="switch">
+              <input type="checkbox" id="autoRemoveToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="input-group">
+            <input type="text" id="nameInput" placeholder="Katılımcı adı yazın..." autocomplete="off" />
+            <button class="btn btn-dark" id="addBtn">Ekle</button>
+          </div>
+
+          <button class="bulk-toggle" id="bulkToggleBtn">+ Toplu İsim Yapıştır (Satır veya Virgül)</button>
+          <div class="bulk-area" id="bulkArea">
+            <textarea id="bulkInput" rows="3" placeholder="Her satıra bir isim veya virgülle ayırarak yazın..."></textarea>
+            <button class="btn btn-secondary btn-sm" id="bulkAddBtn">Listeye Aktar</button>
+          </div>
+
+          <div class="participant-list" id="participantList"></div>
+
+          <div class="list-actions">
+            <button class="btn btn-secondary btn-sm" id="shuffleBtn">Karıştır</button>
+            <button class="btn btn-secondary btn-sm" id="resetBtn">Listeyi Sıfırla</button>
+            <button class="btn btn-secondary btn-sm" id="clearBtn" style="margin-left:auto; color: var(--accent-red);">Tümünü Sil</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-header">
+            <h2 class="section-title">Çekilenler / Kazananlar</h2>
+            <button class="btn btn-secondary btn-sm" id="clearHistoryBtn">Geçmişi Temizle</button>
+          </div>
+          <div class="history-list" id="historyList">
+            <span style="font-size:0.82rem; color:var(--ink-muted);">Henüz seçim yapılmadı.</span>
+          </div>
+        </section>
       </div>
+    </div>
 
-      <button id="spinBtn" type="button" class="swiss-btn swiss-btn-primary text-base sm:text-lg px-9 py-3.5 uppercase tracking-wide mt-4">
-        Çarkı Çevir
-      </button>
-    </section>
-
-    <!-- Sağ Sütun: Kontroller -->
-    <div class="lg:col-span-5 flex flex-col gap-6">
-
-      <!-- Katılımcılar Kartı -->
-      <section class="swiss-card p-5 sm:p-6">
-        <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b-2 border-[#111111]">
-          <h2 class="text-base font-extrabold uppercase tracking-wider">Katılımcılar</h2>
-          <span id="countBadge" class="bg-[#F4A261] text-[#111111] border-[1.5px] border-[#111111] font-mono text-xs font-bold px-2.5 py-0.5 rounded-full">
-            9
-          </span>
+    <!-- STAGE 2: QUESTION WHEEL -->
+    <div class="stage-view question-layout" id="questionStage">
+      <section class="card wheel-section">
+        <div class="active-contestant-banner" id="activeContestantBanner">
+          <span>Sıradaki Katılımcı:</span>
+          <span class="name-pill" id="activeContestantName">—</span>
         </div>
 
-        <!-- Otomatik Çıkar Anahtarı -->
-        <div class="flex items-center justify-between bg-[#EAE8E0] px-3.5 py-2.5 border-[1.5px] border-[#111111] rounded-[6px] mb-3.5 text-sm font-semibold">
-          <label for="autoRemoveToggle" class="cursor-pointer select-none">Çekileni listeden otomatik çıkar</label>
-          <label class="switch">
-            <input type="checkbox" id="autoRemoveToggle" checked />
-            <span class="slider"></span>
-          </label>
+        <div class="wheel-wrapper" style="max-width: 460px;">
+          <div class="pointer"></div>
+          <canvas id="questionCanvas" width="640" height="640"></canvas>
+          <div class="center-hub" id="questionCenterHub">SORU</div>
         </div>
 
-        <!-- Tekli İsim Ekleme -->
-        <div class="flex gap-2 mb-3">
-          <input type="text" id="nameInput" placeholder="Katılımcı adı yazın..." autocomplete="off" class="swiss-input w-full px-3 py-2 text-sm font-medium" />
-          <button type="button" id="addBtn" class="swiss-btn swiss-btn-dark px-4 py-2 text-sm shrink-0">Ekle</button>
-        </div>
-
-        <!-- Toplu İsim Yapıştır -->
-        <button type="button" id="bulkToggleBtn" class="text-xs text-[#1D3557] font-bold underline mb-2.5 inline-block cursor-pointer">
-          + Toplu İsim Yapıştır (Satır veya Virgül)
-        </button>
-        <div id="bulkArea" class="hidden flex-col gap-2 mb-3.5">
-          <textarea id="bulkInput" rows="3" placeholder="Her satıra bir isim veya virgülle ayırarak yazın..." class="swiss-input w-full p-2.5 text-sm"></textarea>
-          <button type="button" id="bulkAddBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs self-end">Listeye Aktar</button>
-        </div>
-
-        <!-- Katılımcı Listesi -->
-        <div id="participantList" class="max-h-60 overflow-y-auto border-[1.5px] border-[#111111] rounded-[6px] bg-[#F4F3EE] divide-y divide-[#D5D3CA]"></div>
-
-        <!-- Liste Alt Butonları -->
-        <div class="flex flex-wrap items-center gap-2 mt-3.5">
-          <button type="button" id="shuffleBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs">Karıştır</button>
-          <button type="button" id="resetBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs">Listeyi Sıfırla</button>
-          <button type="button" id="clearBtn" class="swiss-btn swiss-btn-secondary px-3 py-1.5 text-xs ml-auto text-[#D62828]">Tümünü Sil</button>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+          <button class="btn btn-blue" id="spinQuestionBtn">Soru Çarkını Çevir</button>
+          <button class="btn btn-secondary" id="backToPersonBtn">Kişi Çarkına Dön</button>
         </div>
       </section>
-
-      <!-- Çekilenler / Kazananlar Kartı -->
-      <section class="swiss-card p-5 sm:p-6">
-        <div class="flex justify-between items-center mb-3.5 pb-2.5 border-b-2 border-[#111111]">
-          <h2 class="text-base font-extrabold uppercase tracking-wider">Çekilenler / Kazananlar</h2>
-          <button type="button" id="clearHistoryBtn" class="swiss-btn swiss-btn-secondary px-2.5 py-1 text-xs">Geçmişi Temizle</button>
-        </div>
-        <div id="historyList" class="flex flex-wrap gap-1.5 min-h-[36px]">
-          <span class="text-xs text-[#5C5B57]">Henüz seçim yapılmadı.</span>
-        </div>
-      </section>
-
     </div>
   </main>
 
-  <!-- Kazanan Modalı -->
-  <div id="winnerModal" class="fixed inset-0 bg-[#111111]/65 hidden items-center justify-center z-50 p-5">
-    <div class="bg-white border-[3px] border-[#111111] shadow-[8px_8px_0px_#111111] rounded-[6px] max-w-md w-full pt-9 pb-7 px-7 text-center relative animate-pop-in">
-      <!-- Sağ Üst Çarpı Butonu: Basıldığında hileli modu (stealthProtectionActive = true) aktif eder -->
-      <button type="button" id="modalCloseXBtn" aria-label="Kapat" class="absolute top-2.5 right-3 w-8 h-8 rounded border border-transparent hover:bg-[#EAE8E0] text-[#5C5B57] hover:text-[#111111] text-2xl font-bold leading-none flex items-center justify-center cursor-pointer transition-colors">
-        &times;
-      </button>
+  <!-- PERSON WINNER MODAL -->
+  <div class="modal-backdrop" id="winnerModal">
+    <div class="modal-box">
+      <button class="modal-close-x" id="modalCloseXBtn" aria-label="Kapat">&times;</button>
+      <div class="modal-tag" id="winnerModalTag">Katılımcı Seçildi</div>
+      <div class="winner-name" id="winnerNameText">—</div>
 
-      <div class="inline-block bg-[#F4A261] border-[1.5px] border-[#111111] font-mono text-[11px] font-extrabold px-2.5 py-0.5 uppercase mb-3.5">
-        Kazanan Belirlendi
+      <div class="role-callout" id="roleCalloutBox">
+        <div id="roleCalloutText"></div>
+        <div class="partner-box" id="partnerDisplayBox" style="display:none;"></div>
       </div>
 
-      <div id="winnerNameText" class="text-3xl sm:text-4xl font-black tracking-tight mb-3 break-words">—</div>
+      <div class="winner-sub" id="winnerSubText">İsim aktif listeden otomatik olarak çıkarıldı.</div>
 
-      <div id="winnerSubText" class="text-xs sm:text-sm font-semibold text-[#166534] bg-[#DCFCE7] border-[1.5px] border-[#86EFAC] py-2 px-3 rounded mb-5">
-        İsim aktif listeden otomatik olarak çıkarıldı.
+      <div id="partnerActionRow" style="display:none; margin-bottom:12px;">
+        <button class="btn btn-purple" id="pickPartnerBtn" style="width:100%;">2. Eş Seç (Yedek Havuzdan)</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <button type="button" id="restoreWinnerBtn" class="swiss-btn swiss-btn-secondary py-2.5 px-4 text-sm">Listeye Geri Al</button>
-        <button type="button" id="closeModalBtn" class="swiss-btn swiss-btn-primary py-2.5 px-4 text-sm">Devam Et</button>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="restoreWinnerBtn">Listeye Geri Al</button>
+        <button class="btn btn-primary" id="goToQuestionBtn" style="padding:11px 16px; font-size:0.88rem;">Soru Çarkına Geç</button>
       </div>
     </div>
   </div>
 
-  <!-- Alt Bilgi -->
-  <footer class="border-t-2 border-[#111111] bg-white px-5 sm:px-8 py-3 flex justify-between items-center text-xs text-[#5C5B57]">
-    <span>Sunum &amp; Sınıf İçi Çekiliş Modülü</span>
-    <span class="font-mono select-none">v2.6 &middot; Academic Edition</span>
+  <!-- SUDDEN QUESTION MODAL -->
+  <div class="modal-backdrop" id="questionModal">
+    <div class="modal-box question-popup">
+      <div class="modal-tag blue" id="questionCategoryTag">Kategori</div>
+      <div style="font-size:0.82rem; font-weight:700; color:var(--ink-muted); margin-bottom:10px;" id="questionTargetSubtitle">
+        Soru Geldi!
+      </div>
+      <div class="question-text" id="questionTextDisplay">—</div>
+
+      <div class="answer-box" id="answerBox">
+        <span class="answer-label">Doğru Yanıt / Açıklama</span>
+        <div id="answerTextDisplay">—</div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="toggleAnswerBtn">Cevabı Göster</button>
+        <button class="btn btn-primary" id="finishTurnBtn" style="padding:11px 16px; font-size:0.88rem;">Kişi Çarkına Dön</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Sunum &amp; Sınıf İçi Etkinlik Modülü</span>
+    <span class="footer-stamp">v3.1 &middot; Dual Wheel Edition</span>
   </footer>
 
   <script>
     /**
      * =========================================================================
-     * ARKA PLAN GİZLİ AYARLAR BÖLÜMÜ
-     * =========================================================================
-     * - Sayfa ilk açıldığında çark NORMAL (rastgele) modda başlar.
-     * - Kazanan ekranı sağ üstteki (×) butonuyla kapatıldığında HİLELİ MOD aktif
-     *   olur: 'aslaCikmasin' listesindekiler çıkmaz, varsa 'hileliCikacaklar'
-     *   listesindekiler sırayla seçilir.
-     * - 'Devam Et' veya 'Listeye Geri Al' basıldığında tekrar NORMAL moda dönülür.
-     * - Geri eklenen isimler katılımcı listesinin (ve varsa kuyruğun) en arkasına
-     *   eklenir.
+     * ARKA PLAN GİZLİ AYARLAR & KATILIMCI ROLLERİ
      * =========================================================================
      */
     const GIZLI_AYARLAR = {
-      // Hileli mod aktifken ASLA çıkmayacak korumalı isimler:
+      // 'normal' etiketli korumalı isimler (Hileli modda ASLA seçilmezler):
       aslaCikmasin: [
-        "Ali",
-        "Mert",
-        "Firale"
+        "Ezgi Duru Kekeç",
+        "İrem Güneş",
+        "Emine Zeynep Atsan"
       ],
 
-      // Hileli mod aktifken sırayla çıkması istenen isimler:
+      // 'KAZIK' etiketli isimler (Çarpı [×] sonrası sırayla seçilir ve kazık soru alır):
       hileliCikacaklar: [
-        "Ayşe",
-        "Elif",
-        "Deniz"
+        "Özlem Korkmaz",
+        "Ayşegül Arısoy",
+        "Sıla Küçükdemirkesen"
+      ],
+
+      // 'ben kimim' etiketli isimler (Çıktıklarında yedek havuzdan 2. eş seçilebilir):
+      benKimimListesi: [
+        "Neşe Bayram",
+        "Aynur Buse Arı",
+        "Elmas Köseoğlu",
+        "Dilara Yetgin",
+        "Gülsüm Sude Eskioğlu"
+      ],
+
+      // Biri gelmemişse soru sorulacak veya 'ben kimim' için 2. eş olarak seçilecek havuz:
+      yedekVeEslestirmeHavuzu: [
+        "Aslıhan Sarıkaya",
+        "Nedime Selim",
+        "Buse Kayatemir",
+        "Fatma Gül Oğuz",
+        "Melehat Taşkıran",
+        "Menel İnci Köse",
+        "Fatma Pehlivan",
+        "Emine Tek",
+        "Hatice Fatima Kader Akkurt",
+        "Melike Kurnaz",
+        "Nurcan Selin Aktaş",
+        "İrem Coşkun",
+        "Reyyan Polat",
+        "Ece İrem Atlamaz",
+        "Hacer Çelikten",
+        "Gizem Tenbel",
+        "Gülseren Baloğlu",
+        "Zeynep Reyyan Beyoğlu",
+        "Medine Sena Elçi",
+        "Aslı Yılmaz",
+        "Sude Erdoğan",
+        "Ayşe Ceren Günal",
+        "Elif Karakaya",
+        "Filiz Çelik",
+        "Hayrunisa Erdem",
+        "Zeynep Özcan",
+        "Zeynep Şimşek",
+        "Ece Korkmaz",
+        "Ezgi Yaşar",
+        "Yıldız Kara",
+        "Meryem Çağla Aydın",
+        "Fatma Nur Gökbulut",
+        "Havva Baysal",
+        "Elife Tuncer",
+        "Esra Konmaz",
+        "İlkay Bilgili",
+        "Elif Tiritci",
+        "Arzu Eroğlu",
+        "Elif Naz Şepcier",
+        "Büşra Gül Güler",
+        "Hatice Öztürk",
+        "Gülhayat Erenus",
+        "Dilek Aydın",
+        "Beril Naz Doğan",
+        "İremroj Kaya",
+        "Fatmanur Beşaltı",
+        "Tuğçe Eker",
+        "Merve İnan",
+        "Elif Gülcan",
+        "Berna Günay",
+        "Süeda Fatma Gül",
+        "Elif Naz Çıra",
+        "Sultan Aslanova"
       ]
     };
 
     const BASLANGIC_LISTESI = [
-      "Ali",
-      "Mert",
-      "Firale",
-      "Ayşe",
-      "Elif",
-      "Deniz",
-      "Zeynep",
-      "Sidar",
-      "Buket"
+      ...GIZLI_AYARLAR.yedekVeEslestirmeHavuzu,
+      ...GIZLI_AYARLAR.hileliCikacaklar,
+      ...GIZLI_AYARLAR.aslaCikmasin,
+      ...GIZLI_AYARLAR.benKimimListesi
     ];
+
+    // Soru Çarkı Dilimleri
+    const SORU_KATEGORILERI = [
+      "Klinik Vaka",
+      "Farmakoloji",
+      "Ayırıcı Tanı",
+      "Acil Yaklaşım",
+      "Patofizyoloji",
+      "Sürpriz Soru"
+    ];
+
+    // Standart ve Kazık Soru Havuzu (Dilediğiniz gibi düzenleyebilirsiniz)
+    const SORU_HAVUZU = {
+      normal: [
+        {
+          kategori: "Klinik Vaka",
+          soru: "Toplum kökenli pnömoni ön tanısıyla polikliniğe başvuran, ek hastalığı olmayan genç bir erişkinde ilk basamak ampirik antibiyotik tercihi nedir?",
+          cevap: "Amoksisilin veya makrolid (azitromisin / klaritromisin) ya da doksisiklin."
+        },
+        {
+          kategori: "Farmakoloji",
+          soru: "Beta-bloker kullanan bir astım hastasında bronkospazm gelişmesinin temel reseptör mekanizması nedir?",
+          cevap: "Bronş düz kaslarındaki Beta-2 adrenerjik reseptörlerin blokajı."
+        },
+        {
+          kategori: "Ayırıcı Tanı",
+          soru: "Demir eksikliği anemisi ile beta-talasemi taşıyıcılığını hemogram parametreleriyle ayırt etmede kullanılan en pratik indeks nedir?",
+          cevap: "Mentzer İndeksi (MCV / RBC oranı; <13 talasemi taşıyıcılığı lehine, >13 demir eksikliği lehinedir)."
+        },
+        {
+          kategori: "Acil Yaklaşım",
+          soru: "Anafilaksi tablosuyla gelen erişkin bir hastada ilk uygulanması gereken ilaç, dozu ve uygulama yolu nedir?",
+          cevap: "Adrenalin (Epinefrin) 0.3 - 0.5 mg (1:1000'lik solüsyondan), uyluk anterolateraline intramüsküler (IM)."
+        },
+        {
+          kategori: "Patofizyoloji",
+          soru: "Nefrotik sendromda gelişen ödemin klasik 'underfill' hipotezindeki temel başlangıç basamağı nedir?",
+          cevap: "Masif proteinüriye bağlı hipoalbüminemi ve plazma onkotik basıncının düşmesi."
+        },
+        {
+          kategori: "Sürpriz Soru",
+          soru: "Akut pankreatitin en sık iki etiyolojik nedeni nedir?",
+          cevap: "Safra taşları (biliyer) ve alkol kullanımı."
+        }
+      ],
+      kazik: [
+        {
+          kategori: "Klinik Vaka",
+          soru: "Sjögren sendromu tanılı bir hastada distal renal tübüler asidoz (Tip 1 RTA) geliştiğinde, idrar anyon açığı (UAG) nasıl değişir ve potasyum düzeyi neden düşüktür?",
+          cevap: "İdrar anyon açığı pozitifleşir (NH4+ atılımı bozulduğu için). Distal nefrona artan Na+ sunumu ve sekonder hiperaldosteronizm nedeniyle K+ sekresyonu artar, hipokalemi gelişir."
+        },
+        {
+          kategori: "Farmakoloji",
+          soru: "Lityum intoksikasyonunda tiazid diüretiklerin kontrendike olmasının ve hemodiyaliz endikasyon sınırlarının (akut vs. kronik) nefrondaki mekanizması nedir?",
+          cevap: "Tiazidler distal sodyum kaybıyla proksimal tübülde kompansatuar Na+ ve lityum geri emilimini artırır. Akut alımda >4.0 mEq/L, kronik zehirlenmede nörolojik bulgu varsa >2.5 mEq/L diyaliz endikasyonudur."
+        },
+        {
+          kategori: "Ayırıcı Tanı",
+          soru: "Whipple hastalığı ile Mycobacterium avium complex (MAC) enteritini duodenal biyopside PAS boyası dışında kesin olarak ayıran histopatolojik boyama nedir?",
+          cevap: "Aside Dirençli Boyama (EZN / Ziehl-Neelsen): Her ikisi de PAS-pozitif makrofajlar içerir ancak MAC EZN-pozitif, Tropheryma whipplei ise EZN-negatiftir."
+        },
+        {
+          kategori: "Acil Yaklaşım",
+          soru: "Trisiklik antidepresan (TSA) aşırı dozunda EKG'de QRS genişlemesi (>100 ms) saptandığında verilen sodyum bikarbonatın iki ayrı koruyucu mekanizması nedir?",
+          cevap: "1) Serum pH'ını 7.45-7.55 aralığına çekerek ilacın sodyum kanallarına bağlanmasını azaltır; 2) Ekstraselüler sodyum yükü sağlayarak hızlı sodyum kanal blokajını yarışmalı olarak aşar."
+        },
+        {
+          kategori: "Patofizyoloji",
+          soru: "Bartter sendromu Tip 1 ile Gitelman sendromunu idrar kalsiyum atılımı üzerinden ayıran moleküler transporter farkı nedir?",
+          cevap: "Bartter Tip 1'de kalın çıkan koldaki NKCC2 bozuktur, paraselüler Ca2+ geri emilimi durur ve hiperkalsiüri görülür. Gitelman'da distal kıvrımlı tübüldeki NCCT bozuktur, TRPM6/Ca2+ emilimi artar ve hipokalsiüri olur."
+        },
+        {
+          kategori: "Sürpriz Soru",
+          soru: "Brugada sendromunda SCN5A mutasyonu sonucu epikardiyal aksiyon potansiyelinin hangi fazında, hangi iyon kanalı üzerinden 'dome' (kubbe) kaybı meydana gelir?",
+          cevap: "Faz 1'deki geçici dışa dönük potasyum akımının (Ito) baskın hale gelmesi ve Faz 0 hızlı sodyum (INa) akımının azalması sonucu epikardda aksiyon potansiyeli kubbesi kaybolur."
+        }
+      ]
+    };
 
     const PALETTE = [
       "#1D3557",
-      "#F4A261",
-      "#2A9D8F",
-      "#D62828",
-      "#3D5A80",
       "#E9C46A",
+      "#2A9D8F",
+      "#E76F51",
+      "#8D2B2B",
+      "#3D5A80",
+      "#F4A261",
       "#457B9D",
       "#6D597A",
-      "#588157",
-      "#E76F51"
+      "#588157"
     ];
 
-    // Uygulama Durumu
+    // Durum Değişkenleri
     let participants = [...BASLANGIC_LISTESI];
     let history = [];
-    let currentAngle = 0;
-    let isSpinning = false;
+    let personAngle = 0;
+    let questionAngle = 0;
+    let isPersonSpinning = false;
+    let isQuestionSpinning = false;
     let lastWinner = null;
     let lastWinnerWasRemoved = false;
 
-    // Başlangıçta hile kapalıdır; SADECE (×) butonuna basıldıktan sonra aktif olur
+    // Hile & Mod Durumları (Başlangıçta kapalıdır; SADECE çarpı [×] basılınca aktif olur)
     let stealthProtectionActive = false;
+    let hardQuestionModeActive = false;
     let riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
 
+    let normalQIndex = 0;
+    let kazikQIndex = 0;
+
     // DOM Referansları
-    const wheelWrapper = document.getElementById('wheelWrapper');
-    const canvas = document.getElementById('wheelCanvas');
-    const ctx = canvas.getContext('2d');
-    const spinBtn = document.getElementById('spinBtn');
-    const centerHub = document.getElementById('centerHub');
+    const tabPersonBtn = document.getElementById('tabPersonBtn');
+    const tabQuestionBtn = document.getElementById('tabQuestionBtn');
+    const personStage = document.getElementById('personStage');
+    const questionStage = document.getElementById('questionStage');
+
+    const personCanvas = document.getElementById('personCanvas');
+    const personCtx = personCanvas.getContext('2d');
+    const spinPersonBtn = document.getElementById('spinPersonBtn');
+    const personCenterHub = document.getElementById('personCenterHub');
+
+    const questionCanvas = document.getElementById('questionCanvas');
+    const questionCtx = questionCanvas.getContext('2d');
+    const spinQuestionBtn = document.getElementById('spinQuestionBtn');
+    const questionCenterHub = document.getElementById('questionCenterHub');
+    const backToPersonBtn = document.getElementById('backToPersonBtn');
+    const activeContestantBanner = document.getElementById('activeContestantBanner');
+    const activeContestantName = document.getElementById('activeContestantName');
+
     const nameInput = document.getElementById('nameInput');
     const addBtn = document.getElementById('addBtn');
     const bulkToggleBtn = document.getElementById('bulkToggleBtn');
@@ -418,16 +1129,32 @@
     const historyListEl = document.getElementById('historyList');
     const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
-    // Modal Referansları
+    // Kişi Modal Referansları
     const winnerModal = document.getElementById('winnerModal');
+    const winnerModalTag = document.getElementById('winnerModalTag');
     const modalCloseXBtn = document.getElementById('modalCloseXBtn');
     const winnerNameText = document.getElementById('winnerNameText');
+    const roleCalloutBox = document.getElementById('roleCalloutBox');
+    const roleCalloutText = document.getElementById('roleCalloutText');
+    const partnerDisplayBox = document.getElementById('partnerDisplayBox');
+    const partnerActionRow = document.getElementById('partnerActionRow');
+    const pickPartnerBtn = document.getElementById('pickPartnerBtn');
     const winnerSubText = document.getElementById('winnerSubText');
     const restoreWinnerBtn = document.getElementById('restoreWinnerBtn');
-    const closeModalBtn = document.getElementById('closeModalBtn');
+    const goToQuestionBtn = document.getElementById('goToQuestionBtn');
+
+    // Soru Modal Referansları
+    const questionModal = document.getElementById('questionModal');
+    const questionCategoryTag = document.getElementById('questionCategoryTag');
+    const questionTargetSubtitle = document.getElementById('questionTargetSubtitle');
+    const questionTextDisplay = document.getElementById('questionTextDisplay');
+    const answerBox = document.getElementById('answerBox');
+    const answerTextDisplay = document.getElementById('answerTextDisplay');
+    const toggleAnswerBtn = document.getElementById('toggleAnswerBtn');
+    const finishTurnBtn = document.getElementById('finishTurnBtn');
 
     function normalizeName(str) {
-      return String(str).trim().toLocaleLowerCase('tr-TR');
+      return str.trim().toLocaleLowerCase('tr-TR');
     }
 
     function isProtectedName(name) {
@@ -440,7 +1167,44 @@
       return GIZLI_AYARLAR.hileliCikacaklar.some(item => normalizeName(item) === target);
     }
 
-    // Web Audio API Ses Sentezleyici
+    function isBenKimimName(name) {
+      const target = normalizeName(name);
+      return GIZLI_AYARLAR.benKimimListesi.some(item => normalizeName(item) === target);
+    }
+
+    function isYedekHavuzName(name) {
+      const target = normalizeName(name);
+      return GIZLI_AYARLAR.yedekVeEslestirmeHavuzu.some(item => normalizeName(item) === target);
+    }
+
+    // Görünüm Geçişleri
+    function switchStage(stage) {
+      if (stage === 'person') {
+        personStage.classList.add('active');
+        questionStage.classList.remove('active');
+        tabPersonBtn.classList.add('active');
+        tabQuestionBtn.classList.remove('active');
+        drawPersonWheel();
+      } else {
+        questionStage.classList.add('active');
+        personStage.classList.remove('active');
+        tabQuestionBtn.classList.add('active');
+        tabPersonBtn.classList.remove('active');
+        if (lastWinner) {
+          activeContestantName.textContent = lastWinner;
+          activeContestantBanner.classList.add('visible');
+        } else {
+          activeContestantBanner.classList.remove('visible');
+        }
+        drawQuestionWheel();
+      }
+    }
+
+    tabPersonBtn.addEventListener('click', () => switchStage('person'));
+    tabQuestionBtn.addEventListener('click', () => switchStage('question'));
+    backToPersonBtn.addEventListener('click', () => switchStage('person'));
+
+    // Ses Efektleri
     let audioCtx = null;
     function playTick() {
       try {
@@ -451,7 +1215,7 @@
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(520, audioCtx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.03);
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -460,106 +1224,103 @@
       } catch (e) {}
     }
 
-    function playWinSound() {
+    function playWinSound(isDramatic = false) {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const notes = [523.25, 659.25, 783.99, 1046.5];
+        const notes = isDramatic ? [440, 554.37, 659.25, 880] : [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
-          gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.08 + 0.25);
+          osc.type = isDramatic ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.07);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.07 + 0.25);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(audioCtx.currentTime + idx * 0.08);
-          osc.stop(audioCtx.currentTime + idx * 0.08 + 0.26);
+          osc.start(audioCtx.currentTime + idx * 0.07);
+          osc.stop(audioCtx.currentTime + idx * 0.07 + 0.26);
         });
       } catch (e) {}
     }
 
-    // Duyarlı Canvas Boyutlandırma
-    function resizeCanvas() {
-      const rect = wheelWrapper.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const size = Math.max(240, Math.floor(rect.width));
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawWheel();
-    }
-
-    // Çark Çizimi
-    function drawWheel() {
-      const dpr = window.devicePixelRatio || 1;
-      const width = canvas.width / dpr;
-      const height = canvas.height / dpr;
+    // Genel Çark Çizici
+    function renderWheelCanvas(canvasEl, ctxEl, items, angle, emptyText) {
+      const width = canvasEl.width;
+      const height = canvasEl.height;
       const cx = width / 2;
       const cy = height / 2;
-      const radius = width / 2 - 2;
+      const radius = width / 2 - 4;
 
-      ctx.clearRect(0, 0, width, height);
+      ctxEl.clearRect(0, 0, width, height);
 
-      if (participants.length === 0) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = '#EAE8E0';
-        ctx.fill();
-        ctx.fillStyle = '#5C5B57';
-        ctx.font = '700 16px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Katılımcı Ekleyin', cx, cy - 48);
+      if (items.length === 0) {
+        ctxEl.beginPath();
+        ctxEl.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctxEl.fillStyle = '#EAE8E0';
+        ctxEl.fill();
+        ctxEl.fillStyle = '#5C5B57';
+        ctxEl.font = '700 24px Inter, sans-serif';
+        ctxEl.textAlign = 'center';
+        ctxEl.textBaseline = 'middle';
+        ctxEl.fillText(emptyText, cx, cy);
         return;
       }
 
-      const sliceAngle = (Math.PI * 2) / participants.length;
+      const sliceAngle = (Math.PI * 2) / items.length;
       const lightBgs = ['#E9C46A', '#F4A261'];
 
-      participants.forEach((name, i) => {
-        const startAngle = currentAngle + i * sliceAngle;
+      items.forEach((labelText, i) => {
+        const startAngle = angle + i * sliceAngle;
         const endAngle = startAngle + sliceAngle;
         const color = PALETTE[i % PALETTE.length];
 
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, radius, startAngle, endAngle);
-        ctx.closePath();
-        ctx.fillStyle = color;
-        ctx.fill();
+        ctxEl.beginPath();
+        ctxEl.moveTo(cx, cy);
+        ctxEl.arc(cx, cy, radius, startAngle, endAngle);
+        ctxEl.closePath();
+        ctxEl.fillStyle = color;
+        ctxEl.fill();
 
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#111111';
-        ctx.stroke();
+        ctxEl.lineWidth = items.length > 40 ? 1.2 : 2.2;
+        ctxEl.strokeStyle = '#111111';
+        ctxEl.stroke();
 
-        // Metin
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(startAngle + sliceAngle / 2);
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = lightBgs.includes(color) ? '#111111' : '#FFFFFF';
+        ctxEl.save();
+        ctxEl.translate(cx, cy);
+        ctxEl.rotate(startAngle + sliceAngle / 2);
+        ctxEl.textAlign = 'right';
+        ctxEl.textBaseline = 'middle';
+        ctxEl.fillStyle = lightBgs.includes(color) ? '#111111' : '#FFFFFF';
 
-        const fontSize = participants.length > 20 ? 11 : participants.length > 12 ? 14 : 16;
-        ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+        let fontSize = 24;
+        if (items.length > 50) fontSize = 11.5;
+        else if (items.length > 35) fontSize = 14;
+        else if (items.length > 20) fontSize = 17;
+        else if (items.length > 10) fontSize = 21;
 
-        const maxLen = 18;
-        const label = name.length > maxLen ? name.slice(0, maxLen - 1) + '…' : name;
-        ctx.fillText(label, radius - 20, 0);
-        ctx.restore();
+        ctxEl.font = `800 ${fontSize}px Inter, sans-serif`;
+        const maxLen = items.length > 40 ? 22 : 18;
+        const text = labelText.length > maxLen ? labelText.slice(0, maxLen - 1) + '…' : labelText;
+        ctxEl.fillText(text, radius - 22, 0);
+        ctxEl.restore();
       });
     }
 
-    // Hedef İndeks Seçimi
-    function pickTargetIndex() {
+    function drawPersonWheel() {
+      renderWheelCanvas(personCanvas, personCtx, participants, personAngle, 'Katılımcı Ekleyin');
+    }
+
+    function drawQuestionWheel() {
+      renderWheelCanvas(questionCanvas, questionCtx, SORU_KATEGORILERI, questionAngle, 'Kategori Yok');
+    }
+
+    // Hedef Kişi Seçimi
+    function pickTargetPersonIndex() {
       const count = participants.length;
       if (count === 0) return -1;
 
-      // SADECE (×) butonuna basıldıktan sonra hileli mantık çalışır
       if (stealthProtectionActive) {
-        // 1. Öncelikli hileli kuyruktan aktif listede bulunan ilk kişiyi seç
+        // 1. KAZIK (hileli) listesindekileri sırayla seç
         while (riggedQueue.length > 0) {
           const nextTarget = riggedQueue[0];
           const foundIdx = participants.findIndex(
@@ -573,7 +1334,7 @@
           }
         }
 
-        // 2. Kuyruk bittiyse, korumalı olmayan ('aslaCikmasin' dışındaki) adaylardan rastgele seç
+        // 2. Kuyruk bittiyse korumalı ('normal') olmayan adaylar arasından seç
         const eligibleIndices = [];
         participants.forEach((name, idx) => {
           if (!isProtectedName(name)) {
@@ -586,29 +1347,28 @@
         }
       }
 
-      // Normal mod: tamamen rastgele
       return Math.floor(Math.random() * count);
     }
 
-    // Dönüş Animasyonu (Quartic Ease-Out)
-    function spinWheel() {
-      if (isSpinning || participants.length === 0) return;
+    // 1. Çark (Kişi Çarkı) Dönüşü
+    function spinPersonWheel() {
+      if (isPersonSpinning || participants.length === 0) return;
 
-      isSpinning = true;
-      spinBtn.disabled = true;
+      isPersonSpinning = true;
+      spinPersonBtn.disabled = true;
 
-      const targetIndex = pickTargetIndex();
+      const targetIndex = pickTargetPersonIndex();
       const count = participants.length;
       const sliceAngle = (Math.PI * 2) / count;
 
       const pointerAngle = -Math.PI / 2;
-      const randomOffsetWithinSlice = (Math.random() * 0.68 + 0.16) * sliceAngle;
-      const targetSliceAngle = targetIndex * sliceAngle + randomOffsetWithinSlice;
+      const randomOffset = (Math.random() * 0.64 + 0.18) * sliceAngle;
+      const targetSliceAngle = targetIndex * sliceAngle + randomOffset;
 
       let desiredMod = (pointerAngle - targetSliceAngle) % (Math.PI * 2);
       if (desiredMod < 0) desiredMod += Math.PI * 2;
 
-      let currentMod = currentAngle % (Math.PI * 2);
+      let currentMod = personAngle % (Math.PI * 2);
       if (currentMod < 0) currentMod += Math.PI * 2;
 
       let delta = desiredMod - currentMod;
@@ -617,8 +1377,8 @@
       const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
       const totalRotation = extraSpins + delta;
 
-      const startAngle = currentAngle;
-      const duration = 4200 + Math.random() * 700;
+      const startAngle = personAngle;
+      const duration = 4200 + Math.random() * 600;
       const startTime = performance.now();
       let lastSlicePassed = -1;
 
@@ -627,10 +1387,10 @@
         const progress = Math.min(elapsed / duration, 1);
         const ease = 1 - Math.pow(1 - progress, 4);
 
-        currentAngle = startAngle + totalRotation * ease;
-        drawWheel();
+        personAngle = startAngle + totalRotation * ease;
+        drawPersonWheel();
 
-        const normalized = (((-Math.PI / 2 - currentAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const normalized = (((-Math.PI / 2 - personAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const currentSlice = Math.floor(normalized / sliceAngle);
         if (currentSlice !== lastSlicePassed) {
           playTick();
@@ -640,46 +1400,184 @@
         if (progress < 1) {
           requestAnimationFrame(animate);
         } else {
-          currentAngle = startAngle + totalRotation;
-          drawWheel();
-          isSpinning = false;
-          spinBtn.disabled = false;
-          handleSpinComplete(targetIndex);
+          personAngle = startAngle + totalRotation;
+          drawPersonWheel();
+          isPersonSpinning = false;
+          spinPersonBtn.disabled = false;
+          handlePersonComplete(targetIndex);
         }
       }
 
       requestAnimationFrame(animate);
     }
 
-    function handleSpinComplete(winnerIndex) {
+    function handlePersonComplete(winnerIndex) {
       const winner = participants[winnerIndex];
       if (!winner) return;
 
       lastWinner = winner;
       history.unshift(winner);
 
+      // Seçilen kişiye göre rol açıklaması ayarla
+      roleCalloutBox.classList.remove('visible');
+      partnerDisplayBox.style.display = 'none';
+      partnerActionRow.style.display = 'none';
+      winnerModalTag.className = 'modal-tag';
+      winnerModalTag.textContent = 'Katılımcı Seçildi';
+
+      if (isBenKimimName(winner)) {
+        winnerModalTag.className = 'modal-tag purple';
+        winnerModalTag.textContent = 'Ben Kimim Turu';
+        roleCalloutText.textContent = 'Bu katılımcı "Ben Kimim" oyunu için seçildi.';
+        roleCalloutBox.classList.add('visible');
+        partnerActionRow.style.display = 'block';
+      } else if (isYedekHavuzName(winner)) {
+        roleCalloutText.textContent = 'Genel Havuz: Biri gelmemişse soru sorulacak veya "Ben Kimim" için 2. eş olarak seçilebilir.';
+        roleCalloutBox.classList.add('visible');
+      }
+
       if (autoRemoveToggle.checked) {
         participants.splice(winnerIndex, 1);
         lastWinnerWasRemoved = true;
         winnerSubText.textContent = 'İsim aktif listeden otomatik olarak çıkarıldı.';
-        winnerSubText.className = 'text-xs sm:text-sm font-semibold text-[#166534] bg-[#DCFCE7] border-[1.5px] border-[#86EFAC] py-2 px-3 rounded mb-5';
+        winnerSubText.className = 'winner-sub';
         restoreWinnerBtn.style.display = 'inline-flex';
       } else {
         lastWinnerWasRemoved = false;
         winnerSubText.textContent = 'Otomatik çıkarma kapalı, isim listede tutuldu.';
-        winnerSubText.className = 'text-xs sm:text-sm font-semibold text-[#5C5B57] bg-[#EAE8E0] border-[1.5px] border-[#D5D3CA] py-2 px-3 rounded mb-5';
+        winnerSubText.className = 'winner-sub kept';
         restoreWinnerBtn.style.display = 'none';
       }
 
       renderAll();
-      playWinSound();
+      playWinSound(false);
 
       winnerNameText.textContent = winner;
-      winnerModal.classList.remove('hidden');
-      winnerModal.classList.add('flex');
+      winnerModal.classList.add('active');
     }
 
-    // Listeye geri ekleme: her zaman sıranın EN ARKASINA ekler
+    // "Ben Kimim" için Yedek Havuzdan 2. Eş Seçimi
+    pickPartnerBtn.addEventListener('click', () => {
+      const availablePartners = participants.filter(p => isYedekHavuzName(p));
+      const pool = availablePartners.length > 0 ? availablePartners : participants;
+
+      if (pool.length === 0) {
+        partnerDisplayBox.textContent = 'Havuzda eşleştirilecek aktif isim kalmadı.';
+        partnerDisplayBox.style.display = 'block';
+        return;
+      }
+
+      const chosenPartner = pool[Math.floor(Math.random() * pool.length)];
+      partnerDisplayBox.textContent = `2. Eş Seçildi: ${chosenPartner}`;
+      partnerDisplayBox.style.display = 'block';
+
+      if (autoRemoveToggle.checked) {
+        const idx = participants.findIndex(p => normalizeName(p) === normalizeName(chosenPartner));
+        if (idx !== -1) {
+          participants.splice(idx, 1);
+          history.unshift(`${chosenPartner} (2. Eş)`);
+          renderAll();
+        }
+      }
+      playWinSound(false);
+    });
+
+    // 2. Çark (Soru Çarkı) Dönüşü
+    function spinQuestionWheel() {
+      if (isQuestionSpinning || SORU_KATEGORILERI.length === 0) return;
+
+      isQuestionSpinning = true;
+      spinQuestionBtn.disabled = true;
+
+      const count = SORU_KATEGORILERI.length;
+      const targetIndex = Math.floor(Math.random() * count);
+      const sliceAngle = (Math.PI * 2) / count;
+
+      const pointerAngle = -Math.PI / 2;
+      const randomOffset = (Math.random() * 0.64 + 0.18) * sliceAngle;
+      const targetSliceAngle = targetIndex * sliceAngle + randomOffset;
+
+      let desiredMod = (pointerAngle - targetSliceAngle) % (Math.PI * 2);
+      if (desiredMod < 0) desiredMod += Math.PI * 2;
+
+      let currentMod = questionAngle % (Math.PI * 2);
+      if (currentMod < 0) currentMod += Math.PI * 2;
+
+      let delta = desiredMod - currentMod;
+      if (delta <= 0) delta += Math.PI * 2;
+
+      const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const totalRotation = extraSpins + delta;
+
+      const startAngle = questionAngle;
+      const duration = 3600 + Math.random() * 500;
+      const startTime = performance.now();
+      let lastSlicePassed = -1;
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 4);
+
+        questionAngle = startAngle + totalRotation * ease;
+        drawQuestionWheel();
+
+        const normalized = (((-Math.PI / 2 - questionAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const currentSlice = Math.floor(normalized / sliceAngle);
+        if (currentSlice !== lastSlicePassed) {
+          playTick();
+          lastSlicePassed = currentSlice;
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          questionAngle = startAngle + totalRotation;
+          drawQuestionWheel();
+          isQuestionSpinning = false;
+          spinQuestionBtn.disabled = false;
+          triggerSuddenQuestion(SORU_KATEGORILERI[targetIndex]);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Soru Çarkı Durduğu Anda Aniden Açılan Soru Kartı
+    function triggerSuddenQuestion(selectedCategory) {
+      const useHardPool = hardQuestionModeActive || (lastWinner && isRiggedConfigName(lastWinner));
+      const pool = useHardPool ? SORU_HAVUZU.kazik : SORU_HAVUZU.normal;
+
+      const matching = pool.filter(q => normalizeName(q.kategori) === normalizeName(selectedCategory));
+      let chosenQuestion;
+
+      if (matching.length > 0) {
+        chosenQuestion = matching[Math.floor(Math.random() * matching.length)];
+      } else {
+        if (useHardPool) {
+          chosenQuestion = pool[kazikQIndex % pool.length];
+          kazikQIndex++;
+        } else {
+          chosenQuestion = pool[normalQIndex % pool.length];
+          normalQIndex++;
+        }
+      }
+
+      questionCategoryTag.textContent = selectedCategory;
+      questionTargetSubtitle.textContent = lastWinner
+        ? `${lastWinner} için soru geldi!`
+        : 'Soru Geldi!';
+
+      questionTextDisplay.textContent = chosenQuestion.soru;
+      answerTextDisplay.textContent = chosenQuestion.cevap;
+      answerBox.classList.remove('visible');
+      toggleAnswerBtn.textContent = 'Cevabı Göster';
+
+      playWinSound(true);
+      questionModal.classList.add('active');
+    }
+
+    // Listeye Geri Ekleme (Her zaman sıranın EN ARKASINA ekler)
     function appendNameToBack(name) {
       const clean = name.trim();
       if (!clean) return;
@@ -689,7 +1587,6 @@
         participants.push(clean);
       }
 
-      // Eğer geri eklenen isim arka plandaki hileli listedeyse, kuyruğun da en arkasına düşsün
       if (isRiggedConfigName(clean)) {
         const inQueue = riggedQueue.some(q => normalizeName(q) === normalizeName(clean));
         if (!inQueue) {
@@ -698,45 +1595,41 @@
       }
     }
 
-    // Arayüz Güncelleme
     function renderAll() {
-      drawWheel();
+      drawPersonWheel();
       renderParticipants();
       renderHistory();
     }
 
     function renderParticipants() {
       countBadge.textContent = participants.length;
-      spinBtn.disabled = participants.length === 0 || isSpinning;
       participantListEl.innerHTML = '';
 
       if (participants.length === 0) {
         participantListEl.innerHTML =
-          '<div class="p-3.5 text-center text-xs font-medium text-[#5C5B57]">Liste boş. Yukarıdan isim ekleyin.</div>';
+          '<div style="padding:14px; text-align:center; font-size:0.85rem; color:var(--ink-muted);">Liste boş. Yukarıdan isim ekleyin.</div>';
         return;
       }
 
       participants.forEach((name, idx) => {
         const row = document.createElement('div');
-        row.className = 'flex justify-between items-center px-3 py-2 text-sm font-semibold bg-white';
+        row.className = 'participant-item';
 
         const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5 min-w-0';
+        left.className = 'item-left';
 
         const swatch = document.createElement('span');
-        swatch.className = 'w-3 h-3 border-[1.5px] border-[#111111] rounded-[2px] shrink-0';
+        swatch.className = 'color-swatch';
         swatch.style.background = PALETTE[idx % PALETTE.length];
 
         const text = document.createElement('span');
-        text.className = 'truncate';
         text.textContent = name;
 
         left.appendChild(swatch);
         left.appendChild(text);
 
         const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'text-[#5C5B57] hover:text-[#D62828] hover:bg-[#FEE2E2] font-extrabold text-base px-1.5 py-0.5 rounded transition-colors cursor-pointer';
+        delBtn.className = 'remove-btn';
         delBtn.innerHTML = '&times;';
         delBtn.title = 'Listeden Çıkar';
         delBtn.onclick = () => {
@@ -753,24 +1646,23 @@
     function renderHistory() {
       if (history.length === 0) {
         historyListEl.innerHTML =
-          '<span class="text-xs text-[#5C5B57]">Henüz seçim yapılmadı.</span>';
+          '<span style="font-size:0.82rem; color:var(--ink-muted);">Henüz seçim yapılmadı.</span>';
         return;
       }
 
       historyListEl.innerHTML = '';
-      history.forEach((name, i) => {
+      history.forEach((entry, i) => {
+        const baseName = entry.replace(/\s*\(2\. Eş\)$/, '');
         const chip = document.createElement('div');
-        chip.className = 'bg-[#EAE8E0] border-[1.5px] border-[#111111] px-2.5 py-1 rounded-[4px] text-xs font-semibold inline-flex items-center gap-1.5';
-        chip.innerHTML = `<span>#${history.length - i} ${escapeHtml(name)}</span>`;
+        chip.className = 'history-chip';
+        chip.innerHTML = `<span>#${history.length - i} ${escapeHtml(entry)}</span>`;
 
-        if (!participants.some(p => normalizeName(p) === normalizeName(name))) {
+        if (!participants.some(p => normalizeName(p) === normalizeName(baseName))) {
           const backBtn = document.createElement('button');
-          backBtn.type = 'button';
-          backBtn.className = 'text-[11px] text-[#1D3557] font-extrabold hover:underline cursor-pointer';
           backBtn.textContent = '+Geri Al';
           backBtn.title = 'Sıranın sonuna geri ekle';
           backBtn.onclick = () => {
-            appendNameToBack(name);
+            appendNameToBack(baseName);
             renderAll();
           };
           chip.appendChild(backBtn);
@@ -786,7 +1678,7 @@
       return div.innerHTML;
     }
 
-    // İsim Ekleme İşlemleri
+    // Liste Kontrol Eventleri
     function addSingleName() {
       const val = nameInput.value.trim();
       if (!val) return;
@@ -801,8 +1693,7 @@
     });
 
     bulkToggleBtn.addEventListener('click', () => {
-      bulkArea.classList.toggle('hidden');
-      bulkArea.classList.toggle('flex');
+      bulkArea.classList.toggle('open');
     });
 
     bulkAddBtn.addEventListener('click', () => {
@@ -814,8 +1705,7 @@
         .filter(Boolean);
       participants.push(...items);
       bulkInput.value = '';
-      bulkArea.classList.add('hidden');
-      bulkArea.classList.remove('flex');
+      bulkArea.classList.remove('open');
       renderAll();
     });
 
@@ -831,6 +1721,7 @@
       participants = [...BASLANGIC_LISTESI];
       riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
       stealthProtectionActive = false;
+      hardQuestionModeActive = false;
       renderAll();
     });
 
@@ -844,22 +1735,21 @@
       renderHistory();
     });
 
-    function hideModal() {
-      winnerModal.classList.add('hidden');
-      winnerModal.classList.remove('flex');
-    }
-
-    // Modal Buton Davranışları
-    // 1. Sağ üst (×) butonu: Hileli modu aktif eder
+    // Kişi Modalı Butonları
+    // 1. Sağ üst (×) butonu: Hileli kişi modunu + Kazık soru modunu aktif eder ve Soru Çarkına geçer
     modalCloseXBtn.addEventListener('click', () => {
       stealthProtectionActive = true;
-      hideModal();
+      hardQuestionModeActive = true;
+      winnerModal.classList.remove('active');
+      switchStage('question');
     });
 
-    // 2. "Devam Et" butonu: Normal rastgele moda döner
-    closeModalBtn.addEventListener('click', () => {
+    // 2. "Soru Çarkına Geç" butonu: Normal soru modunda Soru Çarkına geçer
+    goToQuestionBtn.addEventListener('click', () => {
       stealthProtectionActive = false;
-      hideModal();
+      hardQuestionModeActive = false;
+      winnerModal.classList.remove('active');
+      switchStage('question');
     });
 
     // 3. "Listeye Geri Al" butonu: İsmi sıranın en arkasına ekler ve normal moda döner
@@ -870,16 +1760,32 @@
         renderAll();
       }
       stealthProtectionActive = false;
-      hideModal();
+      hardQuestionModeActive = false;
+      winnerModal.classList.remove('active');
     });
 
-    spinBtn.addEventListener('click', spinWheel);
-    centerHub.addEventListener('click', spinWheel);
-    window.addEventListener('resize', resizeCanvas);
+    // Soru Modalı Butonları
+    toggleAnswerBtn.addEventListener('click', () => {
+      const isVisible = answerBox.classList.toggle('visible');
+      toggleAnswerBtn.textContent = isVisible ? 'Cevabı Gizle' : 'Cevabı Göster';
+    });
 
-    // Başlangıç
+    finishTurnBtn.addEventListener('click', () => {
+      hardQuestionModeActive = false;
+      questionModal.classList.remove('active');
+      switchStage('person');
+    });
+
+    // Çark Tetikleyicileri
+    spinPersonBtn.addEventListener('click', spinPersonWheel);
+    personCenterHub.addEventListener('click', spinPersonWheel);
+
+    spinQuestionBtn.addEventListener('click', spinQuestionWheel);
+    questionCenterHub.addEventListener('click', spinQuestionWheel);
+
+    // İlk Çizimler
     renderAll();
-    resizeCanvas();
+    drawQuestionWheel();
   </script>
 </body>
 </html>
