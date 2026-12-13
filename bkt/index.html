@@ -1,1791 +1,415 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lucky Wheel</title>
-  <style>
-    :root {
-      --bg: #F4F3EE;
-      --surface: #FFFFFF;
-      --surface-alt: #EAE8E0;
-      --ink: #111111;
-      --ink-muted: #5C5B57;
-      --border: #111111;
-      --accent-red: #D62828;
-      --accent-blue: #1D3557;
-      --accent-yellow: #F4A261;
-      --accent-green: #2A9D8F;
-      --accent-purple: #5E548E;
-      --radius: 6px;
-      --shadow: 4px 4px 0px #111111;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      line-height: 1.4;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    header {
-      border-bottom: 2px solid var(--border);
-      background: var(--surface);
-      padding: 14px 28px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      display: flex;
-      align-items: baseline;
-      user-select: none;
-    }
-
-    .brand-dot {
-      color: var(--accent-red);
-    }
-
-    .stage-tabs {
-      display: flex;
-      gap: 8px;
-    }
-
-    .stage-tab {
-      font-family: var(--font-sans);
-      font-size: 0.82rem;
-      font-weight: 800;
-      padding: 8px 14px;
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface-alt);
-      color: var(--ink-muted);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .stage-tab.active {
-      background: var(--ink);
-      color: var(--surface);
-      box-shadow: 2px 2px 0px var(--accent-red);
-    }
-
-    main {
-      flex: 1;
-      max-width: 1280px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 24px 28px;
-    }
-
-    .stage-view {
-      display: none;
-    }
-
-    .stage-view.active {
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr;
-      gap: 28px;
-      align-items: start;
-    }
-
-    .stage-view.question-layout.active {
-      grid-template-columns: 1fr;
-      max-width: 780px;
-      margin: 0 auto;
-    }
-
-    @media (max-width: 920px) {
-      .stage-view.active {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 24px;
-    }
-
-    .wheel-section {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
-    .active-contestant-banner {
-      display: none;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface-alt);
-      border: 2px solid var(--border);
-      padding: 8px 16px;
-      border-radius: 99px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .active-contestant-banner.visible {
-      display: inline-flex;
-    }
-
-    .active-contestant-banner span.name-pill {
-      background: var(--accent-yellow);
-      border: 1.5px solid var(--border);
-      padding: 2px 10px;
-      border-radius: 99px;
-      font-weight: 800;
-    }
-
-    .wheel-wrapper {
-      position: relative;
-      width: 100%;
-      max-width: 500px;
-      aspect-ratio: 1 / 1;
-      margin: 10px 0 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      border-radius: 50%;
-      border: 3px solid var(--border);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    }
-
-    .pointer {
-      position: absolute;
-      top: -14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 16px solid transparent;
-      border-right: 16px solid transparent;
-      border-top: 32px solid var(--accent-red);
-      filter: drop-shadow(0 3px 0 #111111);
-      z-index: 10;
-    }
-
-    .pointer::after {
-      content: '';
-      position: absolute;
-      top: -34px;
-      left: -6px;
-      width: 12px;
-      height: 12px;
-      background: var(--surface);
-      border: 2px solid var(--border);
-      border-radius: 50%;
-    }
-
-    .center-hub {
-      position: absolute;
-      width: 60px;
-      height: 60px;
-      background: var(--ink);
-      color: var(--surface);
-      border: 3px solid var(--surface);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      user-select: none;
-      box-shadow: 0 0 0 2px var(--border);
-      z-index: 5;
-      transition: transform 0.1s ease;
-    }
-
-    .center-hub:active {
-      transform: scale(0.95);
-    }
-
-    .btn {
-      font-family: var(--font-sans);
-      font-weight: 700;
-      font-size: 0.9rem;
-      padding: 11px 18px;
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translate(2px, 2px);
-      box-shadow: 0px 0px 0px var(--border);
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--accent-red);
-      color: #FFFFFF;
-      box-shadow: 3px 3px 0px var(--border);
-      font-size: 1.02rem;
-      padding: 14px 34px;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: #B91C1C;
-    }
-
-    .btn-blue {
-      background: var(--accent-blue);
-      color: #FFFFFF;
-      box-shadow: 3px 3px 0px var(--border);
-      font-size: 1.02rem;
-      padding: 14px 34px;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-    }
-
-    .btn-blue:hover:not(:disabled) {
-      background: #15263E;
-    }
-
-    .btn-purple {
-      background: var(--accent-purple);
-      color: #FFFFFF;
-      box-shadow: 2px 2px 0px var(--border);
-    }
-
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--ink);
-      box-shadow: 2px 2px 0px var(--border);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--surface-alt);
-    }
-
-    .btn-dark {
-      background: var(--ink);
-      color: var(--surface);
-      box-shadow: 2px 2px 0px var(--ink-muted);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      box-shadow: 2px 2px 0px var(--border);
-    }
-
-    .controls-column {
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-    }
-
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 2px solid var(--border);
-    }
-
-    .section-title {
-      font-size: 1rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .badge {
-      background: var(--accent-yellow);
-      color: var(--ink);
-      border: 1.5px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 99px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--surface-alt);
-      padding: 10px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius);
-      margin-bottom: 14px;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 42px;
-      height: 22px;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: #CCC;
-      border: 1.5px solid var(--border);
-      transition: 0.2s;
-      border-radius: 22px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 14px;
-      width: 14px;
-      left: 3px;
-      bottom: 2.5px;
-      background-color: var(--ink);
-      transition: 0.2s;
-      border-radius: 50%;
-    }
-
-    input:checked + .slider {
-      background-color: var(--accent-green);
-    }
-
-    input:checked + .slider:before {
-      transform: translateX(19px);
-      background-color: #FFFFFF;
-    }
-
-    .input-group {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    input[type="text"], textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      font-family: var(--font-sans);
-      font-size: 0.9rem;
-      background: var(--surface);
-      color: var(--ink);
-    }
-
-    input[type="text"]:focus, textarea:focus {
-      outline: none;
-      background: #FFFDF7;
-    }
-
-    .bulk-toggle {
-      font-size: 0.8rem;
-      color: var(--accent-blue);
-      font-weight: 700;
-      background: none;
-      border: none;
-      cursor: pointer;
-      text-decoration: underline;
-      margin-bottom: 10px;
-      display: inline-block;
-    }
-
-    .bulk-area {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .bulk-area.open {
-      display: flex;
-    }
-
-    .participant-list {
-      max-height: 260px;
-      overflow-y: auto;
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--bg);
-    }
-
-    .participant-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 7px 12px;
-      border-bottom: 1px solid #D5D3CA;
-      font-size: 0.86rem;
-      font-weight: 600;
-      background: var(--surface);
-    }
-
-    .participant-item:last-child {
-      border-bottom: none;
-    }
-
-    .item-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .color-swatch {
-      width: 11px;
-      height: 11px;
-      border: 1.5px solid var(--border);
-      border-radius: 2px;
-      flex-shrink: 0;
-    }
-
-    .remove-btn {
-      background: none;
-      border: none;
-      color: var(--ink-muted);
-      font-weight: 800;
-      font-size: 1rem;
-      cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    .remove-btn:hover {
-      background: #FEE2E2;
-      color: var(--accent-red);
-    }
-
-    .list-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .history-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      min-height: 36px;
-      max-height: 160px;
-      overflow-y: auto;
-    }
-
-    .history-chip {
-      background: var(--surface-alt);
-      border: 1.5px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .history-chip button {
-      background: none;
-      border: none;
-      font-size: 0.75rem;
-      cursor: pointer;
-      color: var(--accent-blue);
-      font-weight: 800;
-    }
-
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(17, 17, 17, 0.72);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 20px;
-    }
-
-    .modal-backdrop.active {
-      display: flex;
-    }
-
-    .modal-box {
-      background: var(--surface);
-      border: 3px solid var(--border);
-      box-shadow: 8px 8px 0px var(--border);
-      border-radius: var(--radius);
-      max-width: 480px;
-      width: 100%;
-      padding: 36px 28px 28px;
-      text-align: center;
-      position: relative;
-      animation: popIn 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .modal-box.question-popup {
-      max-width: 600px;
-      animation: suddenBurst 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.88); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    @keyframes suddenBurst {
-      0% { transform: scale(0.65) translateY(24px); opacity: 0; }
-      75% { transform: scale(1.03) translateY(-3px); opacity: 1; }
-      100% { transform: scale(1) translateY(0); opacity: 1; }
-    }
-
-    .modal-close-x {
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      width: 32px;
-      height: 32px;
-      background: transparent;
-      border: 1.5px solid transparent;
-      border-radius: 4px;
-      font-size: 1.35rem;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--ink-muted);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .modal-close-x:hover {
-      background: var(--surface-alt);
-      color: var(--ink);
-    }
-
-    .modal-tag {
-      display: inline-block;
-      background: var(--accent-yellow);
-      border: 1.5px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 3px 10px;
-      text-transform: uppercase;
-      margin-bottom: 14px;
-    }
-
-    .modal-tag.blue {
-      background: var(--accent-blue);
-      color: #FFFFFF;
-    }
-
-    .modal-tag.purple {
-      background: var(--accent-purple);
-      color: #FFFFFF;
-    }
-
-    .winner-name {
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      margin-bottom: 12px;
-      word-break: break-word;
-    }
-
-    .role-callout {
-      display: none;
-      background: #EDE9FE;
-      border: 2px solid var(--accent-purple);
-      color: #2E1065;
-      padding: 10px 14px;
-      border-radius: var(--radius);
-      margin-bottom: 14px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .role-callout.visible {
-      display: block;
-    }
-
-    .partner-box {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1.5px dashed var(--accent-purple);
-      font-size: 0.92rem;
-      font-weight: 800;
-      color: var(--ink);
-    }
-
-    .winner-sub {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: #166534;
-      background: #DCFCE7;
-      border: 1.5px solid #86EFAC;
-      padding: 8px 12px;
-      border-radius: 4px;
-      margin-bottom: 20px;
-    }
-
-    .winner-sub.kept {
-      color: var(--ink-muted);
-      background: var(--surface-alt);
-      border-color: #D5D3CA;
-    }
-
-    .modal-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .modal-actions.triple {
-      grid-template-columns: 1fr;
-    }
-
-    .question-text {
-      font-size: 1.18rem;
-      font-weight: 700;
-      line-height: 1.5;
-      color: var(--ink);
-      background: var(--bg);
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 16px;
-      text-align: left;
-    }
-
-    .answer-box {
-      display: none;
-      background: #FEF9C3;
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      margin-bottom: 18px;
-      text-align: left;
-      font-size: 0.94rem;
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .answer-box.visible {
-      display: block;
-    }
-
-    .answer-label {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    footer {
-      border-top: 2px solid var(--border);
-      background: var(--surface);
-      padding: 12px 28px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.78rem;
-      color: var(--ink-muted);
-    }
-
-    .footer-stamp {
-      font-family: var(--font-mono);
-      user-select: none;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kün Ebelik</title>
+<meta name="claude:search" content="İki çarklı sınıf etkinliği sayfası: bir isim çarkı ve renkli bir soru çarkı. Şifreyle girilir; isim seçilince soru çarkı döner, ardından soru ve cevap pencerelerde sırayla açılır. Krem zemin, serif başlıklar ve canlı renkli çark dilimleri. Çarkıfelek, rastgele isim seçici, soru-cevap oyunu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3ede2; --paper2:#e9e0d0; --ink:#1c1915; --mute:#6f665a;
+  --clay:#b8492a; --moss:#24463b; --line:#cfc3ae;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden;
+  background-image:radial-gradient(rgba(28,25,21,.045) 1px,transparent 1px);background-size:22px 22px}
+button{font:inherit;cursor:pointer;border:0}
+.hidden{display:none!important}
+
+/* ---------- giriş ---------- */
+#gate{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;overflow:auto}
+.gate-card{width:100%;max-width:520px;text-align:left}
+.eyebrow{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--clay);font-weight:600}
+.gate-title{font-family:var(--serif);font-weight:800;font-size:clamp(48px,9vw,88px);line-height:.92;letter-spacing:-.02em;margin:14px 0 18px}
+.gate-title em{font-style:italic;font-weight:400;color:var(--moss)}
+.gate-sub{font-size:16px;color:var(--mute);margin-bottom:40px}
+.gate-sub b{color:var(--ink);font-weight:600}
+.gate-row{display:flex;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.gate-row input{flex:1;width:100%;background:transparent;border:0;outline:0;font-family:var(--serif);font-size:30px;letter-spacing:.35em;color:var(--ink);min-width:0}
+.gate-row input::placeholder{letter-spacing:.05em;font-size:18px;color:var(--mute);font-family:var(--sans)}
+.btn{background:var(--ink);color:var(--paper);padding:14px 26px;border-radius:999px;font-weight:600;font-size:16px;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn.clay{background:var(--clay)}
+.btn.moss{background:var(--moss)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.gate-err{color:var(--clay);font-size:14px;height:20px;margin-top:10px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* ---------- ana ekran ---------- */
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;padding:18px 28px 20px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.brand{flex:none;font-family:var(--serif);font-weight:800;font-size:28px;letter-spacing:-.01em}
+.brand em{font-weight:400;font-style:italic;color:var(--moss)}
+.credit{font-size:13px;color:var(--mute)}
+.credit b{color:var(--ink);font-weight:600}
+.stage{display:grid;grid-template-columns:1fr;align-items:center;min-height:0;position:relative}
+.stage .col{grid-area:1/1;transition:opacity .45s,transform .45s}
+.stage.vN #colQ,.stage.vQ #colN{opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
+.steps{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.steps span{padding:6px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);transition:all .25s}
+.steps span.on{background:var(--ink);color:var(--paper);box-shadow:none}
+.steps span.ok{color:var(--moss);box-shadow:inset 0 0 0 1px var(--moss)}
+.count{font-size:14px;color:var(--mute)}
+.col{display:flex;flex-direction:column;align-items:center;gap:16px;min-height:0;height:100%;justify-content:center}
+.label{display:flex;align-items:baseline;gap:10px;align-self:stretch;justify-content:center}
+.label .num{font-family:var(--serif);font-style:italic;color:var(--clay);font-size:20px}
+.label .t{font-family:var(--serif);font-weight:600;font-size:22px}
+.wheel-wrap{position:relative;flex:1;min-height:0;width:100%;display:grid;place-items:center}
+.wheel-wrap canvas{display:block}
+.pointer{position:absolute;top:calc(50% - var(--r) - 6px);left:50%;transform:translateX(-50%);width:0;height:0;
+  border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--ink);filter:drop-shadow(0 3px 2px rgba(0,0,0,.25));z-index:2}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--paper);
+  box-shadow:0 0 0 3px var(--ink);display:grid;place-items:center;font-family:var(--serif);font-weight:800;z-index:2}
+.foot-note{font-size:13px;color:var(--mute);min-height:18px}
+
+/* ---------- modallar ---------- */
+.scrim{position:fixed;inset:0;background:rgba(28,25,21,.55);display:grid;place-items:center;padding:24px;z-index:20;
+  backdrop-filter:blur(3px);animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--paper);width:min(820px,100%);max-height:90vh;overflow:auto;border-radius:6px;padding:40px 44px 34px;
+  box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .35s cubic-bezier(.2,.9,.3,1.2);position:relative}
+@keyframes rise{from{transform:translateY(24px) scale(.97);opacity:0}}
+.modal .tag{font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:var(--clay);margin-bottom:14px}
+.modal .big{font-family:var(--serif);font-weight:800;font-size:clamp(40px,7vw,76px);line-height:1;letter-spacing:-.02em;margin-bottom:34px;word-break:break-word}
+.modal .text{font-family:var(--serif);font-size:clamp(20px,2.4vw,27px);line-height:1.45;white-space:pre-line;margin-bottom:32px}
+.modal .text.ans{color:var(--moss)}
+.modal .who{font-size:15px;color:var(--mute);margin-bottom:8px}
+.modal .who b{color:var(--ink)}
+.modal .qsmall{font-size:15px;color:var(--mute);line-height:1.5;white-space:pre-line;border-left:3px solid var(--line);padding-left:14px;margin-bottom:24px}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.modal.name{text-align:center;border-top:10px solid var(--clay)}
+.modal.name .actions{justify-content:center}
+.modal.q{border-top:10px solid var(--ink)}
+.modal.a{border-top:10px solid var(--moss)}
+
+.done{font-family:var(--serif);font-size:20px;color:var(--moss);text-align:center}
+@media (max-width:900px){
+  header{flex-wrap:wrap}.steps{order:3;width:100%;justify-content:center;font-size:12px}
+  body{overflow:auto}
+  #app{position:static;min-height:100%}
+  .stage{grid-template-columns:1fr;gap:10px;padding-top:12px}
+  .col{height:auto}
+  .wheel-wrap{flex:none}
+  .modal{padding:30px 24px 24px}
+}
+</style>
 </head>
 <body>
 
+<section id="gate">
+  <div class="gate-card" id="gateCard">
+    <div class="eyebrow">Yenidoğanda Bağışıklık</div>
+    <h1 class="gate-title">Kün Ebelik<br><em>Hoşgeldin</em></h1>
+    <p class="gate-sub"><b>tipders.com.tr</b> katkılarıyla</p>
+    <div class="gate-row" id="gateForm">
+      <input id="pw" type="password" autocomplete="off" name="kod" inputmode="numeric" placeholder="Giriş şifresi" autofocus>
+      <button class="btn" type="button" id="goBtn">Giriş</button>
+    </div>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</section>
+
+<section id="app" class="hidden">
   <header>
-    <div class="brand">
-      Lucky Wheel<span class="brand-dot">.</span>
-    </div>
-    <div class="stage-tabs">
-      <button class="stage-tab active" id="tabPersonBtn">1. Kişi Çarkı</button>
-      <button class="stage-tab" id="tabQuestionBtn">2. Soru Çarkı</button>
-    </div>
+    <div class="brand">Kün Ebelik <em>Hoşgeldin</em></div>
+    <div class="steps" id="steps"><span data-s="0">İsim</span><span data-s="1">Soru çarkı</span><span data-s="2">Soru</span><span data-s="3">Cevap</span></div>
+    <div class="credit"><b>tipders.com.tr</b> katkılarıyla</div>
   </header>
-
-  <main>
-    <!-- STAGE 1: PERSON WHEEL -->
-    <div class="stage-view active" id="personStage">
-      <section class="card wheel-section">
-        <div class="wheel-wrapper">
-          <div class="pointer"></div>
-          <canvas id="personCanvas" width="720" height="720"></canvas>
-          <div class="center-hub" id="personCenterHub">ÇEVİR</div>
-        </div>
-        <button class="btn btn-primary" id="spinPersonBtn">Katılımcı Seç</button>
-      </section>
-
-      <div class="controls-column">
-        <section class="card">
-          <div class="section-header">
-            <h2 class="section-title">Katılımcılar</h2>
-            <span class="badge" id="countBadge">0</span>
-          </div>
-
-          <div class="toggle-row">
-            <span>Çekileni listeden otomatik çıkar</span>
-            <label class="switch">
-              <input type="checkbox" id="autoRemoveToggle" checked />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="input-group">
-            <input type="text" id="nameInput" placeholder="Katılımcı adı yazın..." autocomplete="off" />
-            <button class="btn btn-dark" id="addBtn">Ekle</button>
-          </div>
-
-          <button class="bulk-toggle" id="bulkToggleBtn">+ Toplu İsim Yapıştır (Satır veya Virgül)</button>
-          <div class="bulk-area" id="bulkArea">
-            <textarea id="bulkInput" rows="3" placeholder="Her satıra bir isim veya virgülle ayırarak yazın..."></textarea>
-            <button class="btn btn-secondary btn-sm" id="bulkAddBtn">Listeye Aktar</button>
-          </div>
-
-          <div class="participant-list" id="participantList"></div>
-
-          <div class="list-actions">
-            <button class="btn btn-secondary btn-sm" id="shuffleBtn">Karıştır</button>
-            <button class="btn btn-secondary btn-sm" id="resetBtn">Listeyi Sıfırla</button>
-            <button class="btn btn-secondary btn-sm" id="clearBtn" style="margin-left:auto; color: var(--accent-red);">Tümünü Sil</button>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="section-header">
-            <h2 class="section-title">Çekilenler / Kazananlar</h2>
-            <button class="btn btn-secondary btn-sm" id="clearHistoryBtn">Geçmişi Temizle</button>
-          </div>
-          <div class="history-list" id="historyList">
-            <span style="font-size:0.82rem; color:var(--ink-muted);">Henüz seçim yapılmadı.</span>
-          </div>
-        </section>
-      </div>
+  <div class="stage vN" id="stage">
+    <div class="col" id="colN">
+      <div class="label"><span class="num">i.</span><span class="t">İsim Çarkı</span></div>
+      <div class="wheel-wrap" id="wrapN"><div class="pointer"></div><canvas id="cN"></canvas><div class="hub" id="hubN"></div></div>
+      <button class="btn clay" id="spinN">Çarkı Çevir</button>
+      <div class="foot-note" id="noteN"></div>
+      <div class="count" id="count"></div>
     </div>
-
-    <!-- STAGE 2: QUESTION WHEEL -->
-    <div class="stage-view question-layout" id="questionStage">
-      <section class="card wheel-section">
-        <div class="active-contestant-banner" id="activeContestantBanner">
-          <span>Sıradaki Katılımcı:</span>
-          <span class="name-pill" id="activeContestantName">—</span>
-        </div>
-
-        <div class="wheel-wrapper" style="max-width: 460px;">
-          <div class="pointer"></div>
-          <canvas id="questionCanvas" width="640" height="640"></canvas>
-          <div class="center-hub" id="questionCenterHub">SORU</div>
-        </div>
-
-        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-          <button class="btn btn-blue" id="spinQuestionBtn">Soru Çarkını Çevir</button>
-          <button class="btn btn-secondary" id="backToPersonBtn">Kişi Çarkına Dön</button>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- PERSON WINNER MODAL -->
-  <div class="modal-backdrop" id="winnerModal">
-    <div class="modal-box">
-      <button class="modal-close-x" id="modalCloseXBtn" aria-label="Kapat">&times;</button>
-      <div class="modal-tag" id="winnerModalTag">Katılımcı Seçildi</div>
-      <div class="winner-name" id="winnerNameText">—</div>
-
-      <div class="role-callout" id="roleCalloutBox">
-        <div id="roleCalloutText"></div>
-        <div class="partner-box" id="partnerDisplayBox" style="display:none;"></div>
-      </div>
-
-      <div class="winner-sub" id="winnerSubText">İsim aktif listeden otomatik olarak çıkarıldı.</div>
-
-      <div id="partnerActionRow" style="display:none; margin-bottom:12px;">
-        <button class="btn btn-purple" id="pickPartnerBtn" style="width:100%;">2. Eş Seç (Yedek Havuzdan)</button>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn btn-secondary" id="restoreWinnerBtn">Listeye Geri Al</button>
-        <button class="btn btn-primary" id="goToQuestionBtn" style="padding:11px 16px; font-size:0.88rem;">Soru Çarkına Geç</button>
-      </div>
+    <div class="col" id="colQ">
+      <div class="label"><span class="num">ii.</span><span class="t">Soru Çarkı</span></div>
+      <div class="wheel-wrap" id="wrapQ"><div class="pointer"></div><canvas id="cQ"></canvas><div class="hub" id="hubQ">?</div></div>
+      <div class="foot-note" id="noteQ"></div>
     </div>
   </div>
+</section>
 
-  <!-- SUDDEN QUESTION MODAL -->
-  <div class="modal-backdrop" id="questionModal">
-    <div class="modal-box question-popup">
-      <div class="modal-tag blue" id="questionCategoryTag">Kategori</div>
-      <div style="font-size:0.82rem; font-weight:700; color:var(--ink-muted); margin-bottom:10px;" id="questionTargetSubtitle">
-        Soru Geldi!
-      </div>
-      <div class="question-text" id="questionTextDisplay">—</div>
-
-      <div class="answer-box" id="answerBox">
-        <span class="answer-label">Doğru Yanıt / Açıklama</span>
-        <div id="answerTextDisplay">—</div>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn btn-secondary" id="toggleAnswerBtn">Cevabı Göster</button>
-        <button class="btn btn-primary" id="finishTurnBtn" style="padding:11px 16px; font-size:0.88rem;">Kişi Çarkına Dön</button>
-      </div>
-    </div>
+<div class="scrim hidden" id="mName"><div class="modal name">
+  <div class="tag">Seçilen kişi</div>
+  <div class="big" id="nameTxt"></div>
+  <div class="actions">
+    <button class="btn moss" id="toQ">Soru Çarkını Çevir</button>
+    <button class="btn ghost" id="absent">Gelmedi</button>
   </div>
+</div></div>
 
-  <footer>
-    <span>Sunum &amp; Sınıf İçi Etkinlik Modülü</span>
-    <span class="footer-stamp">v3.1 &middot; Dual Wheel Edition</span>
-  </footer>
+<div class="scrim hidden" id="mQ"><div class="modal q">
+  <div class="who" id="qWho"></div>
+  <div class="tag">Soru</div>
+  <div class="text" id="qTxt"></div>
+  <div class="actions"><button class="btn" id="showA">Cevabı Göster</button></div>
+</div></div>
 
-  <script>
-    /**
-     * =========================================================================
-     * ARKA PLAN GİZLİ AYARLAR & KATILIMCI ROLLERİ
-     * =========================================================================
-     */
-    const GIZLI_AYARLAR = {
-      // 'normal' etiketli korumalı isimler (Hileli modda ASLA seçilmezler):
-      aslaCikmasin: [
-        "Ezgi Duru Kekeç",
-        "İrem Güneş",
-        "Emine Zeynep Atsan"
-      ],
+<div class="scrim hidden" id="mA"><div class="modal a">
+  <div class="tag">Cevap</div>
+  <div class="qsmall" id="aQ"></div>
+  <div class="text ans" id="aTxt"></div>
+  <div class="actions"><button class="btn clay" id="next">Sıradaki</button></div>
+</div></div>
 
-      // 'KAZIK' etiketli isimler (Çarpı [×] sonrası sırayla seçilir ve kazık soru alır):
-      hileliCikacaklar: [
-        "Özlem Korkmaz",
-        "Ayşegül Arısoy",
-        "Sıla Küçükdemirkesen"
-      ],
+<script>
+const DATA = {"p": [{"n": "ASLIHAN SARIKAYA"}, {"n": "NEDIME SELIM"}, {"n": "BUSE KAYATEMİR"}, {"n": "FATMA GÜL OĞUZ"}, {"n": "MELEHAT TAŞKIRAN"}, {"n": "MENEL İNCİ KÖSE"}, {"n": "FATMA PEHLİVAN"}, {"n": "EMİNE TEK"}, {"n": "HATİCE FATİMA KADER AKKURT"}, {"n": "MELİKE KURNAZ", "q": "Stajyer bir öğrenci ebe, 2 aylık bir bebeğe BCG aşısını kas içi (IM) yoldan uyluğa uygulamaya hazırlanıyor. Bu girişimi neden ve nasıl durdurursunuz?", "a": "BCG aşısı kesinlikle kas içi veya cilt altı uygulanmaz; genellikle sol omuz/deltoid bölgesine cilt içi (intradermal - İD) olarak uygulanmalıdır"}, {"n": "NURCAN SELİN AKTAŞ"}, {"n": "İREM COŞKUN"}, {"n": "REYYAN POLAT"}, {"n": "ECE İREM ATLAMAZ"}, {"n": "HACER ÇELİKTEN"}, {"n": "GİZEM TENBEL"}, {"n": "GÜLSEREN BALOĞLU"}, {"n": "ZEYNEP REYYAN BEYOĞLU"}, {"n": "MEDİNE SENA ELÇİ"}, {"n": "ASLI YILMAZ"}, {"n": "SUDE ERDOĞAN"}, {"n": "AYŞE CEREN GÜNAL"}, {"n": "ELİF KARAKAYA"}, {"n": "FİLİZ ÇELİK"}, {"n": "HAYRUNİSA ERDEM"}, {"n": "ZEYNEP ÖZCAN"}, {"n": "ZEYNEP ŞİMŞEK"}, {"n": "ECE KORKMAZ"}, {"n": "EZGİ YAŞAR"}, {"n": "YILDIZ KARA"}, {"n": "MERYEM ÇAĞLA AYDIN"}, {"n": "FATMA NUR GÖKBULUT"}, {"n": "HAVVA BAYSAL"}, {"n": "ELİFE TUNCER"}, {"n": "ESRA KONMAZ"}, {"n": "İLKAY BİLGİLİ"}, {"n": "ELİF TİRİTCİ"}, {"n": "ARZU EROĞLU"}, {"n": "ELİF NAZ ŞEPCİER"}, {"n": "BÜŞRA GÜL GÜLER"}, {"n": "HATİCE ÖZTÜRK"}, {"n": "GÜLHAYAT ERENUS", "q": "Kolostrumun prematüre bebeklerde bağışıklık açısından önemli olmasının temel nedenlerinden biri aşağıdakilerden hangisidir?\nA) Bebeğin enerji ihtiyacını tek başına karşılaması.\nB) İçeriğindeki sekretuar IgA sayesinde bağırsak mukozasını koruması.\nC) Bebeğin bağışıklık sistemini tamamen olgunlaştırması.\nD) Prematüre bebeklerde tüm enfeksiyonları önlemesi", "a": "CEVAP : C\nKolostrum, sekretuar IgA bakımından zengindir. Bağırsak mukozasını koruyarak enfeksiyonlara karşı savunmayı destekler"}, {"n": "DİLEK AYDIN"}, {"n": "BERİL NAZ DOĞAN"}, {"n": "İREMROJ KAYA", "q": "Doğum servisinde dünyaya gelen sağlıklı bir bebeğe, taburcu olmadan önce yapılması gereken ilk rutin aşı hangisidir ve ideal olarak ilk kaç saat içinde uygulanmalıdır?", "a": "Hepatit B (Hep-B) 1. dozu uygulanmalıdır. İlk 72 saat içinde, ideal olarak ilk 24 saat içinde yapılmalıdır."}, {"n": "FATMANUR BEŞALTI"}, {"n": "TUĞÇE EKER"}, {"n": "MERVE İNAN"}, {"n": "ELİF GÜLCAN", "q": "HBsAg pozitif anneden doğan bir bebeğe Hepatit B enfeksiyonundan korunması amacıyla hangi uygulama yapılmalıdır?\nA) İlk 24 saat içinde yalnızca Hepatit B aşısı yapılmalıdır.\nB) İlk 12 saat içinde Hepatit B aşısı ve HBIG uygulanmalıdır.\nC) İlk 48 saat içinde yalnızca HBIG uygulanmalıdır.\nD) Aşı uygulaması bebeğin 1 aylık olmasına kadar ertelenmelidir", "a": "CEVAP : B\nHBsAg pozitif anneden doğan bebeğe ilk 12 saat içerisinde Hepatit B aşısı ve HBIG birlikte uygulanmalıdır"}, {"n": "BERNA GÜNAY"}, {"n": "SÜEDA FATMA GÜL"}, {"n": "ELİF NAZ ÇIRA"}, {"n": "SULTAN ASLANOVA"}, {"n": "ÖZLEM KORKMAZ", "q": "13 haftalık bir bebek acile fışkırır tarzda bir kusma ve ağır ishal ile geliyor. Aile öyküsünde anne ve babasında ishal olduğu biliniyor. Aileye sorulduğunda zorunlu aşılarının tam olduğu söylendi . Bu bebeğin tanısı nedir ? Buna yönelik 5 ebelik tanısı koyun .", "a": "1) Sıvı volümde eksiklik\n2) Elektrolit dengesizliği riski\n3) Beslenmede dengesizlik\n4) Deri bütünlüğünde bozulma riski\n5) Hipertermi"}, {"n": "AYŞEGÜL ARISOY", "q": "Küvözde izlenen 27 haftalık, 950 gramlık bir prematüre bebeğe kronolojik 2. ayında ilk aşıları yapılıyor. Monitör başında bekleyen ebenin özellikle hangi iki vital parametre değişimine karşı uyanık olması gerekir & ebelik tanısı ne olur?", "a": "Çok küçük prematüre bebeklerde aşı uygulaması sonrasında apne (solunum durması/düzensizliği) ve bradikardi (kalp tepe atımının yavaşlaması) gelişebileceğinden, monitör başında solunum ve kalp hızı parametreleri yakından izlenmelidir. , Etkisiz Solunum Örüntüsü, Kardiyopulmoner İnstabilite Riski"}, {"n": "SILA KÜÇÜKDEMİRKESEN", "q": "ASM'ye 4 aylık bebeğini getiren bir baba, ailevi nedenlerden dolayı şehir dışında oldukları için bebeğin 2. ay sonunda yapılması gereken verem (BCG) aşısını yaptıramadıklarını söylüyor. Bebeğin genel durumu iyi ve herhangi bir bağışıklık yetmezliği öyküsü bulunmuyor. Ebe olarak bu bebeğe BCG aşısını doğrudan yapabilir misiniz? Aşının uygulama bölgesi ve yolu neresi olmalıdır?", "a": "Hayır, doğrudan uygulanamaz. BCG aşısı ilk 3 ay içinde doğrudan yapılabilirken, 3. aydan sonra uygulanacaksa öncesinde mutlaka tüberkülin deri testi (PPD) yapılmalı ve test sonucuna göre aşı uygulanmalıdır. Uygulama yeri genellikle sol omuz/ deltoid bölgesi, uygulama yolu ise cilt içi (intradermal İD) olmalıdır."}, {"n": "EZGİ DURU KEKEÇ"}, {"n": "İREM GÜNEŞ"}, {"n": "EMİNE ZEYNEP ATSAN"}, {"n": "NEŞE BAYRAM"}, {"n": "AYNUR BUSE ARI", "q": "2. ay aşısı (Altılı Karma) yapıldıktan 5 gün sonra başka hiçbir enfeksiyon veya metabolik neden bulunmaksızın ensefalopati geliştiren bir bebekte, 4. ayda hangi bileşen kesinlikle yapılmamalıdır?", "a": "İlk dozdan sonraki 7 gün içinde gelişen başka nedene bağlı olmayan ensefalopati, boğmaca bileşeni içeren aşılar (DaBT-İPA-Hib-HepB ve DaBT-İPA) için kesin kontrendikasyondur."}, {"n": "ELMAS KÖSEOĞLU", "q": "Doğumhane servisinde takip ettiğiniz, ilk gebeliğini yaşayan 25 yaşındaki lohusa Kıvılcım Hanım, doğumdan yarım saat sonra memesinden gelen sütün çok az olduğunu ve renginin koyu sarı olduğunu fark ederek endişeleniyor. Yanındaki refakatçisi bu ilk sütün \"kirli süt\" olduğunu söyleyerek sağılıp atılması gerektiğini iddia ediyor. Ebe olarak Kıvılcım Hanım'a bu sütün içeriğindeki en önemli koruyucu antikorun hangisi olduğunu ve nasıl bir yaklaşım sergilemesi gerektiğini nasıl açıklarsınız?", "a": "Kıvılcım Hanım'a bu ilk sütün kolostrum olduğu, miktarının az, renginin sarı ve kıvamının yoğun olmasının tamamen fizyolojik ve normal olduğu anlatılmalıdır. Kesinlikle sağılıp atılmaması, aksine doğumdan sonraki ilk 1 saat içinde ten tene temas sağlanarak bebeğe verilmesi gerektiği belirtilmelidir. Kolostrumun içeriğinde en çok öne çıkan ve bebeğin bağırsak ile solunum yolu mukozasını mikroorganizmalara karşı koruyan antikor sekretuar IgA'dır"}, {"n": "DİLARA YETGİN", "q": "32 haftalık doğan prematüre bir bebeğin aşı uygulamalarıyla ilgili aşağıdaki ifadelerden hangisi doğrudur?\nA) Aşılar düzeltilmiş yaşa göre uygulanmalıdır.\nB) Prematüre bebeklerde aşı dozları azaltılmalıdır.\nC) Aşılar kronolojik yaşa göre ve önerilen tam dozda uygulanmalıdır.\nD) Prematüre bebeklerde aşılar en az 6 ay ertelenmelidir", "a": "CEVAP : C\nPrematüre bebeklerde aşılar kronolojik yaşa göre, zamanında ve tam dozda uygulanır. Prematüre doğum tek başına aşının ertelenme nedeni değildir"}, {"n": "GÜLSÜM SUDE ESKİOĞLU"}], "d": [{"k": 1, "z": "Kolay", "q": "Postpartum serviste ilk bebeğini kucağına alan 23 yaşındaki anne, \"Bebeğim doğdu ama dışarıdaki mikroplara karşı hemen kendi kendine savaşabilir mi, yoksa ilk haftalarda neden bu kadar hassas oluyoruz?\" diye soruyor. Ebe olarak yenidoğanın ilk 28 gündeki bağışıklık durumunu nasıl açıklarsınız?", "a": "Yenidoğan dönemi (ilk 28 gün), bağışıklık sisteminin henüz tam olgunlaşmadığı ve enfeksiyonlara karşı savunmanın sınırlı olduğu kritik bir evredir; bu nedenle yenidoğanlar mikroorganizmalara karşı savunmasızdır ve erken dönemde ciddi hastalık riski taşırlar."}, {"k": 2, "z": "Kolay", "q": "Gebeliğinin son haftasında kontrole gelen bir gebe, \"Karnımdaki bebeğe benden geçen koruyucu maddeler varmış, bunlar hangi yolla geçiyor ve doğumdan sonra bebeğimi ne kadar süre korur?\" diye merak ediyor. Ebe olarak bu koruma mekanizmasını nasıl özetlersiniz?", "a": "Gebelikte anneden bebeğe plasenta yoluyla IgG antikorları geçer. Bu durum hazır antikor geçişine dayalı pasif bağışıklıktır; etkisi hemen başlar ancak koruyuculuğu kısa sürelidir."}, {"k": 3, "z": "Orta", "q": "Aile Sağlığı Merkezinde (ASM) 2. ay aşıları için gelen bir baba, \"Çocuğuma şimdi aşı yapıyorsunuz, bu aşılar vücuduna hazır mikrop öldürücü mü veriyor yoksa vücudu kendisi mi öğreniyor?\" diye soruyor. Ebe olarak aktif bağışıklık mantığını nasıl anlatırsınız?", "a": "Aşılar vücuda hazır antikor vermez; hastalık yapma özelliği arındırılmış mikrop veya toksinlerle vücudu tanıştırarak bebeğin kendi antikorlarını üretmesini sağlar. Buna aktif bağışıklık denir; etkisi geç başlar ama uzun süreli koruma sağlar."}, {"k": 4, "z": "Kolay", "q": "Doğum sonrası 2. günde bebeğini emziren bir anne, anne sütünün sadece karnını doyurmak için mi yoksa hastalıklardan korumak için de mi önemli olduğunu soruyor. Anne sütündeki biyoaktif bileşenler ve öne çıkan antikoru belirterek nasıl yanıt verirsiniz?", "a": "Anne sütü immünoglobulinler, laktoferrin ve lizozim gibi biyoaktif bileşenler içerir. Özellikle sekretuar IgA, bebeğin bağırsak ve solunum yolu mukozasını kaplayarak mikroorganizmaların hücrelere tutunmasını önler."}, {"k": 5, "z": "Orta", "q": "Doğumhanede normal doğum sonrası 40. dakikada, bebeğin genel durumu iyiyken anne dinlenmek istediğini ve emzirmeye 3-4 saat sonra başlamak istediğini söylüyor. Ebe olarak ilk 1 saat kuralı ve ten tene temas açısından anneye nasıl yaklaşırsınız?", "a": "Anne ve bebek uygunsa hemen ten tene temas sağlanmalı ve doğumdan sonraki ilk 1 saat içerisinde emzirmenin başlatılması desteklenmelidir; bu yaklaşım kolostrumun erken dönemde bebeğe ulaşması için kritiktir."}, {"k": 6, "z": "Kolay", "q": "İlk gün emzirmesinde memesinden sadece birkaç damla koyu sarı sıvı geldiğini gören bir lohusa, \"Sütüm yetmiyor, bu sarı şey de çok yoğun, bebeğime mama verelim\" diyor. Ebe olarak bu durumun fizyolojisini nasıl açıklarsınız?", "a": "Doğumdan sonraki ilk günlerde salgılanan kolostrumun miktarının az, renginin sarı ve kıvamının yoğun olmasının tamamen normal olduğu açıklanmalı; bebeğin midesi için bu miktarın yeterli olduğu anlatılarak emzirme desteklenmelidir."}, {"k": 7, "z": "Orta", "q": "Ziyarete gelen aile büyüklerinden biri, lohusaya \"İlk gelen sarı süt ağır olur, bebeğin karnını ağrıtır, önce onu sağ lavaboya dök, beyaz süt gelince emzir\" tavsiyesinde bulunuyor. Ebe olarak bu yanlış uygulamaya nasıl müdahale edersiniz?", "a": "İlk sütün (kolostrum) kesinlikle sağılıp atılmaması gerektiği, tam aksine bebeğin ilk aşısı niteliğinde koruyucu antikorlar içerdiği aileye ve anneye bilimsel ve anlaşılır bir dille açıklanmalıdır."}, {"k": 8, "z": "Orta", "q": "32 haftalık doğan ve küvözde takip edilen bebeğinin yanına gelen bir anne, \"Bebeğim şu an memeyi ememiyor, sütümü sağsam bile çöpe gidecek\" diyerek sağım yapmayı reddediyor. Prematüre bebekte sağılmış kolostrumun önemini nasıl anlatırsınız?", "a": "Ememeyen prematüre bebeklerde annenin sütünü sağması ve yenidoğan ekibinin önerileriyle bebeğe ulaştırılması çok önemlidir. Kolostrum, prematüre bebekte bağırsak mikrobiyotasını destekler ve enteral beslenmeye geçişi kolaylaştırır."}, {"k": 9, "z": "Orta", "q": "Yenidoğan yoğun bakımda 1400 gramlık prematüre bir bebeğin bakımında görevlisiniz. Hekim, annenin kendi sütünün (kolostrumun) bebeğe ulaştırılmasının hayati iki hastalıktan korunmada çok değerli olduğunu vurguluyor. Bu iki ciddi tablo hangileridir?", "a": "Prematüre bebeklerde kolostrum verilmesi; Sepsis ve Nekrotizan Enterokolit (NEK) gelişme riskinin azaltılmasına önemli katkı sağlar."}, {"k": 10, "z": "Orta", "q": "Öğrenci ebenizle konuşurken \"Gebelikte geçen antikorla anne sütünden geçen antikor aynı mı?\" diye sorduğunuzda öğrenci ikisinin de IgG olduğunu söylüyor. Bu bilgiyi nasıl düzeltirsiniz?", "a": "Yenidoğan IgG antikorlarının büyük bölümünü gebelikte plasenta yoluyla alır; doğum sonrası anne sütüyle sağlanan mukozal korumada ise sekretuar IgA ön plana çıkar (IgM ise mikroorganizmaların tanınmasında rol oynar)."}, {"k": 11, "z": "Kolay", "q": "Acil servise akrep sokması şüphesiyle getirilen bir çocuğa akrep serumu uygulanıyor. Klinikte bu durumu gözlemleyen stajyer ebe, bu uygulamanın hangi bağışıklık türüne girdiğini ve etkisinin ne zaman başladığını soruyor. Nasıl yanıtlarsınız?", "a": "Akrep serumu ve immünglobulin uygulamaları önceden oluşturulmuş antikorların verilmesiyle gerçekleşen pasif bağışıklıktır; etkisi çok hızlı başlar ancak koruyuculuğu kısa sürelidir."}, {"k": 12, "z": "Kolay", "q": "Aşı yaptırmak istemeyen bir ebeveyn, \"Ben kendi çocuğuma dikkat ediyorum, etraftaki diğer çocuklar aşılanıyorsa benim çocuğuma zaten bulaşmaz\" diyor. Bağışıklamanın toplumsal boyutunu nasıl açıklarsınız?", "a": "Bağışıklama yalnızca bireysel koruma sağlamaz; toplum bağışıklığını güçlendirerek salgınların önlenmesine ve çocuk sağkalımının artırılmasına katkıda bulunur. Aşılanma oranları düşerse toplumda salgınlar yeniden ortaya çıkar."}, {"k": 13, "z": "Orta", "q": "Ebelik öğrencilerine yönelik düzenlenen bir seminerde aşının tarihçesi konuşulurken, modern çiçek aşısının 1789'da Jenner tarafından geliştirildiği belirtiliyor. Ancak ilk aşılama uygulamalarının 1500'lü yıllarda nerede başlayıp hangi yol üzerinden Avrupa'ya geçtiği soruluyor. Cevabınız ne olur?", "a": "Aşılamaya dair ilk uygulamalar 1500'lü yıllarda Çin ve Hindistan'da başlamış, daha sonra Osmanlı İmparatorluğu üzerinden Avrupa'ya geçiş yapmıştır."}, {"k": 14, "z": "Orta", "q": "Doğum sonrası 2. saatte bebeğini emzirmeye çalışan bir anne, bebeğin memeyi sadece ucundan tuttuğunu ve annenin meme ucunda acı oluştuğunu ifade ediyor. Kolostrumun etkili aktarımı için ebe olarak neyi değerlendirmelisiniz?", "a": "Bebeğin doğru pozisyonda memeyi kavraması (areolayı içine alacak şekilde) ve etkili emmesi değerlendirilerek anneye uygulamalı emzirme danışmanlığı verilmelidir."}, {"k": 15, "z": "Kolay", "q": "15 günlük bir yenidoğanın annesi, bebeğinin çok sık hastalanmasından korktuğu için evdeki herkesi maskeyle dolaştırıyor ama bebeğin rutin aşılarını geciktirmeyi düşünüyor. Yenidoğanda bağışıklamanın ilk aylardaki rolünü nasıl anlatırsınız?", "a": "Yenidoğan döneminde bağışıklama, enfeksiyonlara karşı erken koruma sağlayarak özellikle yaşamın ilk aylarında hastalık yükünün, ağır seyretme riskinin ve ölümlerin azaltılmasına temel katkı sağlar."}, {"k": 16, "z": "Orta", "q": "Bağışıklığı ağır derecede baskılanmış bir hastanın yakını, hastaya canlı zayıflatılmış bir aşı yapılıp yapılamayacağını soruyor. Canlı aşıların vücuttaki davranışını açıklayarak neden uygulanmadığını belirtiniz.", "a": "Canlı zayıflatılmış aşılar vücutta sınırlı şekilde çoğalabilirler. Güçlü bağışıklık oluşturmalarına rağmen, ağır bağışıklık yetmezliği olan kişilerde kontrolsüz çoğalma riski nedeniyle genellikle uygulanmazlar ve gebelikte kontrendikedirler."}, {"k": 17, "z": "Orta", "q": "İnaktif (ölü) aşıların canlı aşılara göre en belirgin farkını soran bir öğrenci ebeye, doz sayısı ve bağışıklığı baskılanmış hastalardaki güvenliği açısından nasıl bilgi verirsiniz?", "a": "İnaktif aşılar vücutta çoğalamazlar. Canlı aşılara göre bağışıklık oluşturma güçleri daha düşük olduğu için birden fazla doz ve hatırlatma (rapel) dozu gerektirirler; ancak bağışıklığı baskılanmış kişilerde çok daha güvenli bir seçenektirler."}, {"k": 18, "z": "Kolay", "q": "Poliklinikte elinizdeki aşı flakonlarını incelerken BCG, KKK, Suçiçeği, Rotavirüs ve OPA aşılarının ortak üretim özelliğinin ne olduğu soruluyor. Bu aşılar hangi temel gruba girer?", "a": "Bu beş aşı da canlı zayıflatılmış aşılar grubundadır."}, {"k": 19, "z": "Kolay", "q": "Hepatit A, Hepatit B, İPA (İnaktif Polio), Pnömokok ve Meningokok aşılarının ortak yapısal özelliği nedir?", "a": "Bu aşıların tamamı vücutta çoğalamayan inaktif (ölü) aşılardır."}, {"k": 20, "z": "Orta", "q": "ASM'ye gelen bir baba, \"Bu aşıların içinde ne olduğu belli mi, yurt dışından gelen her şişe kontrol ediliyor mu?\" diye endişesini dile getiriyor. Ülkemizdeki aşıların ruhsatlandırma ve kalite kontrol süreçlerini nasıl açıklarsınız?", "a": "Ülkemizde kullanılan tüm aşılar DSÖ tarafından kabul görmüş veya EMA, FDA gibi otoritelerce ya da T.C. Sağlık Bakanlığı tarafından ruhsatlandırılmış, İyi Üretim Prosedürleri (GMP) kurallarına uygun üretilen ve her serisi resmi makamlarca test edilen biyolojik ürünlerdir."}, {"k": 21, "z": "Orta", "q": "Aşı prospektüsünü okuyan bir anne, \"İçinde şeker (laktoz, sükroz) ve sığır jelatini yazıyor, bunları aşıya neden koyuyorlar?\" diye soruyor. Bu bileşenlerin aşıdaki görevini nasıl açıklarsınız?", "a": "Şekerler ve jelatin aşılarda stabilizatör olarak görev yapar; amaçları aşının üretimden sonra etkinliğini ve yapısını korumasını sağlamaktır (Bakanlık aşılarında sığır jelatini kullanılır)."}, {"k": 22, "z": "Orta", "q": "Aşı karşıtı bir sayfada \"Aşılarda alüminyum var\" yazısını okuyan bir ebeveyne, alüminyum tuzlarının aşıdaki amacını ve günlük hayatta nerelerde bulunduğunu nasıl anlatırsınız?", "a": "Alüminyum tuzları aşının bağışıklık yanıtını ve etkisini artırmaya yardımcı olan adjuvan maddelerdir. Günlük hayatta içme suyunda, bebek mamalarında ve antiasit ilaçlarda da doğal olarak yer alır."}, {"k": 23, "z": "Orta", "q": "Aşı üretiminde virüsleri öldürmek veya toksinleri etkisiz hale getirmek için kullanılan ve doğal olarak meyvelerde ile insan vücudunda da bulunan kalıntı inaktive edici bileşen hangisidir?", "a": "Formaldehit, üretim sürecinde virüsleri inaktive etmek için kullanılan ve eser miktarda bulunabilen kalıntı bileşendir."}, {"k": 24, "z": "Orta", "q": "Üretim sürecinde bakterilerin neden olduğu kontaminasyonu önlemek amacıyla aşılarda bulunabilen kalıntı antibiyotiklere örnek olarak hangi üç antibiyotik verilebilir?", "a": "Neomisin, Kanamisin ve Streptomisin aşılarda bulunabilen kalıntı antibiyotiklerdir (Penisilin gibi yüksek alerji riski taşıyan antibiyotikler kullanılmaz)."}, {"k": 25, "z": "Kolay", "q": "Ebelik 3. sınıf öğrencilerine yönelik sözlü sınavda, \"Ülkemizde çocukluk dönemi ulusal aşı takviminde toplam kaç hastalığa karşı rutin aşılama yapılmaktadır?\" diye soruluyor. Cevabınız nedir?", "a": "Toplam 13 hastalığa karşı rutin aşı uygulaması yapılmaktadır (Difteri, boğmaca, tetanos, çocuk felci, hepatit B, hepatit A, Hib, tüberküloz, kızamık, kabakulak, kızamıkçık, suçiçeği ve pnömokok)."}, {"k": 26, "z": "Kolay", "q": "Doğum servisinde dünyaya gelen sağlıklı bir bebeğe, taburcu olmadan önce yapılması gereken ilk rutin aşı hangisidir ve ideal olarak ilk kaç saat içinde uygulanmalıdır?", "a": "Hepatit B (Hep-B) 1. dozu uygulanmalıdır. İlk 72 saat içinde, ideal olarak ilk 24 saat içinde yapılmalıdır."}, {"k": 27, "z": "Orta", "q": "Güncel 2026 Ulusal Çocukluk Dönemi Aşılama Takvimi'ni inceleyen bir öğrenci ebe, \"Doğumda tekli Hep-B yapıldı, peki bebek 2., 4. ve 6. aylarda Hepatit B aşısını nasıl alıyor?\" diye soruyor. Nasıl açıklarsınız?", "a": "Güncel takvimde 2., 4. ve 6. aylarda uygulanan Altılı Karma Aşı (DaBT-İPA-Hib-HepB) bileşeni içinde Hepatit B aşısı da yer almaktadır."}, {"k": 28, "z": "Orta", "q": "2. ayını (60 gününü) tamamlayan sağlıklı bir bebek kontrol ve aşı için ASM'ye getiriliyor. Takvime göre bu ziyarette bebeğe hangi üç aşı uygulanmalıdır?", "a": "2. ayın sonunda BCG (1. doz), KPA (1. doz) ve DaBT-İPA-Hib-HepB (1. doz) uygulanmalıdır."}, {"k": 29, "z": "Kolay", "q": "4. ayının sonunda kliniğe getirilen sağlıklı bir bebeğe 2026 aşı takvimine göre hangi iki aşının ikinci dozları uygulanır?", "a": "KPA (2. doz) ve DaBT-İPA-Hib-HepB (2. doz) uygulanır."}, {"k": 30, "z": "Orta", "q": "6. ay kontrolüne getirilen bir bebeğin annesi, \"Bugün hem bacağından iğne hem de ağzından damla mı yapılacak?\" diye soruyor. 6. ay sonunda yapılan aşıları ve uygulama yollarını doğrulayınız.", "a": "Evet; 6. ayın sonunda bacak kasına (IM) DaBT-İPA-Hib-HepB (3. doz) ve ağızdan damla yoluyla (PO) OPA (1. doz) uygulanır."}, {"k": 31, "z": "Orta", "q": "9. ayını dolduran bir bebeğin annesi aşı kartına bakarak \"1 yaşına kadar başka aşımız yok sanıyordum, 9. ayda neden çağrıldık?\" diye soruyor. 9. aydaki uygulamanın adını açıklayınız.", "a": "Takvimde 9. ayın sonunda KKK (Kızamık-Kızamıkçık-Kabakulak) Ek Dozu yer almaktadır."}, {"k": 32, "z": "Orta", "q": "1 Eylül 2026 tarihinde güncellenen Ulusal Çocukluk Dönemi Aşılama Takvimi'nde Suçiçeği aşısı ile ilgili en önemli değişiklik nedir? Hangi aylarda uygulanmaktadır?", "a": "Güncellenen takvim kapsamında Suçiçeği aşısı artık tek doz değil; 12. ayın sonunda 1. doz ve 48. ayda 2. doz olmak üzere toplam 2 doz uygulanmaktadır."}, {"k": 33, "z": "Orta", "q": "18. ayını tamamlayan bir çocuk ASM'ye getiriliyor. Aşı kartında önceki tüm dozlar tamdır. Bu ziyarette hangi aşıların hangi dozları yapılmalıdır?", "a": "18. ayın sonunda DaBT-İPA-Hib-HepB (Rapel), OPA (2. doz) ve Hepatit A (1. doz) uygulanır."}, {"k": 34, "z": "Kolay", "q": "24. ayını (2 yaşını) tamamlayan bir çocuğa rutin takvime göre sadece tek bir aşı yapılmaktadır. Bu aşı hangisidir ve kaçıncı dozudur?", "a": "Hepatit A (Hep-A) aşısının 2. dozu uygulanır."}, {"k": 35, "z": "Orta", "q": "48. ayını (4 yaşını) dolduran bir çocuğun annesi, \"Okul öncesi dönemde 4 yaşta hangi aşılar yapılıyor?\" diye soruyor. 2026 takvimine göre 48. ayda yapılan üç aşıyı sayınız.", "a": "48. ayda Suçiçeği (2. doz), KKK (2. doz) ve DaBT-İPA (Rapel) aşıları uygulanır."}, {"k": 36, "z": "Kolay", "q": "13 yaşına (8. sınıfa) gelen bir öğrencinin okul aşılaması kapsamında yapılan pekiştirme aşısı hangisidir?", "a": "Td (Erişkin tipi Tetanos-Difteri) aşısının pekiştirme (rapel) dozu uygulanır."}, {"k": 37, "z": "Orta", "q": "Gebe izlem polikliniğinde takip ettiğiniz 24 haftalık bir gebeye, sağlıklı erişkinlerden farklı olarak gebelik döneminde özellikle önerilen aşılar nelerdir? (Takvim posterindeki erişkin tablosuna göre yanıtlayınız).", "a": "Gebelere Tdab (Erişkin Tetanos, difteri, asellüler boğmaca), Td (Erişkin Tetanos difteri) ve Grip aşıları önerilmektedir."}, {"k": 38, "z": "Orta", "q": "Hepatit B aşısının hangi hastalıklara karşı koruma sağladığını soran bir anneye, aşının sadece geçici sarılığı değil hangi uzun vadeli karaciğer komplikasyonlarını önlediğini açıklarsınız?", "a": "Hepatit B aşısı, HBV'ye bağlı akut enfeksiyonun yanı sıra kronik taşıyıcılığı, sirozu ve karaciğer kanserini önlemek amacıyla uygulanır."}, {"k": 39, "z": "Orta", "q": "BCG (Verem) aşısı yapılacak bir bebeğin annesi, \"Bu aşı çocuğumu tüberkülozun en çok hangi ağır türlerinden koruyacak?\" diye soruyor. Ebe olarak BCG'nin çocukluk çağındaki temel koruyucu hedefini nasıl açıklarsınız?", "a": "BCG aşısı özellikle çocukluk çağında görülebilen ağır ve yaygın tüberküloz formları olan tüberküloz menenjit ve miliyer tüberküloza karşı koruma sağlamak amacıyla uygulanır."}, {"k": 40, "z": "Orta", "q": "Stajyer bir öğrenci ebe, 2 aylık bir bebeğe BCG aşısını kas içi (IM) yoldan uyluğa uygulamaya hazırlanıyor. Bu girişimi neden ve nasıl durdurursunuz?", "a": "BCG aşısı kesinlikle kas içi veya cilt altı uygulanmaz; genellikle sol omuz/deltoid bölgesine cilt içi (intradermal - İD) olarak uygulanmalıdır."}, {"k": 41, "z": "Orta", "q": "Ailesinde doğuştan ağır immün yetmezlik öyküsü bulunan ve tetkikleri devam eden 2 aylık bir bebeğe rutin BCG aşısı yapılabilir mi? Neden?", "a": "Hayır, yapılamaz. BCG canlı zayıflatılmış bakteriyel bir aşı olduğu için konjenital veya edinsel ağır immün yetmezlik durumlarında kesin kontrendikedir."}, {"k": 42, "z": "Orta", "q": "2. ay kontrolünde KPA (Konjuge Pnömokok Aşısı) yapılacak bir bebeğin annesine, bu aşının bebeği hangi ciddi hastalıklardan koruduğunu nasıl anlatırsınız?", "a": "KPA; Streptococcus pneumoniae bakterisine bağlı invaziv hastalıkları (menenjit, bakteriyemi/sepsis), pnömoniyi (zatürre) ve akut otitis mediayı (orta kulak iltihabı) önlemek için uygulanır."}, {"k": 43, "z": "Orta", "q": "Kronik kalp hastalığı tanısı alan bir bebekte, normal çocukluk çağı KPA şemasından (2., 4. ve 12. aylar) farklı olarak hangi ayda ek bir primer doz uygulanabilir?", "a": "Yüksek risk grubundaki bebeklerde 6. ayda ek bir primer doz uygulanarak 3+1 şeması tercih edilebilir."}, {"k": 44, "z": "Orta", "q": "Altılı Karma Aşı (DaBT-İPA-Hib-HepB) tek enjeksiyonla bebeği kaç farklı enfeksiyon etkenine karşı korur? Bunları sayınız.", "a": "Tek enjeksiyonla 6 hastalığa karşı koruma sağlar: Difteri, boğmaca, tetanos, çocuk felci (polio), Haemophilus influenzae tip b (Hib) ve Hepatit B."}, {"k": 45, "z": "Orta", "q": "6 aylık bir bebek OPA (Oral Polio Aşısı) için getiriliyor ancak annesi bebeğin sabahtan beri şiddetli kusma ve sulu ishalinin olduğunu söylüyor. Bu durumda OPA uygulanmalı mıdır?", "a": "Hayır; kusma ve şiddetli ishal gibi akut gastrointestinal durumlarda oral aşının emilimi bozulacağından ve tablonun değerlendirilmesi gerektiğinden OPA geçici olarak ertelenmelidir."}, {"k": 46, "z": "Orta", "q": "OPA aşısının ağza damlatılarak uygulanmasının, enjeksiyonla yapılan İPA'ya (İnaktif Polio) göre toplum sağlığı açısından sağladığı en önemli ek avantaj nedir?", "a": "OPA, bağırsakta mukozal bağışıklık oluşturarak vahşi/dolaşımdaki virüsün dışkı yoluyla topluma yayılımını sınırlama avantajı sağlar."}, {"k": 47, "z": "Orta", "q": "55 aylık (yaklaşık 4,5 yaşında) bir çocuk kliniğe getiriliyor ve aşı kayıtlarında suçiçeği aşısının ikinci dozunun eksik olduğu görülüyor. Bu çocuğa yakalama dozu uygulanabilir mi? Yaş sınırı nedir?", "a": "Evet, uygulanabilir. Güncel takvime göre 48. ayda 2. dozu kaçıran 49-72. aydaki eksik dozlu çocuklara suçiçeği yakalama dozu uygulanır."}, {"k": 48, "z": "Orta", "q": "Gebelik öncesi danışmanlık için başvuran ve kızamıkçık bağışıklığı olmayan bir kadına KKK aşısı yapılmasının, gelecekteki bebeği açısından önleyeceği en kritik doğumsal sendrom nedir?", "a": "Gebelikte geçirilen kızamıkçık enfeksiyonuna bağlı gelişebilen ve bebekte ağır anomalilere yol açan Konjenital Rubella Sendromu (KRS) önlenmiş olur."}, {"k": 49, "z": "Orta", "q": "Kreşe başlayacak bir çocuğun annesi Hepatit A'nın nasıl bulaştığını ve neden aşı yapılması gerektiğini soruyor. Hepatit A'nın bulaş yolunu ve özellikle kimlerde ağır seyrettiğini açıklayınız.", "a": "Hepatit A virüsü fekal-oral yolla (kirli su, gıda ve temasla) bulaşır. Özellikle kronik karaciğer hastalığı olanlarda fulminan hepatit ve karaciğer yetmezliği riskini önlemek için aşılanması çok önemlidir."}, {"k": 50, "z": "Orta", "q": "Poliklinikte gördüğünüz bir çocukta sarılık, koyu renkli idrar, açık renkli dışkı, sağ taraf ağırlıklı karın ağrısı ve iştahsızlık bulguları var. Bu tablo sunumdaki hangi enfeksiyonun belirtileriyle örtüşmektedir?", "a": "Bu bulgular Akut Hepatit (Hepatit A) belirti ve bulguları ile örtüşmektedir."}, {"k": 51, "z": "Kolay", "q": "Çocuğuna 48. ayda DaBT-İPA rapeli ve 13. yaşta Td rapeli yapılacağını öğrenen bir veli, \"Bebekken bu aşıları zaten olmuştu, neden büyüyünce tekrar yapılıyor?\" diye soruyor. Rapel (pekiştirme) dozunun mantığını açıklayınız.", "a": "Zamanla azalan antikor düzeylerini yeniden yükselterek difteri, tetanos, boğmaca ve çocuk felcine karşı uzun süreli koruyuculuğu sürdürmek amacıyla pekiştirme dozları uygulanır."}, {"k": 52, "z": "Orta", "q": "2 aylık bebeğine özel aşı olan Rotavirüs aşısını yaptırmak isteyen bir anne, \"Bebeğim zaten çok ağlıyor, bu aşı da bacağından iğneyle mi yapılacak?\" diye endişeleniyor. Uygulama şeklini ve temel amacını anlatınız.", "a": "Rotavirüs aşısı enjeksiyonla değil, bebeğin ağzına damlatılarak uygulanır ve bağırsaklarda yerel bağışıklık oluşturur. Bebeği ağır sulu ishal, fışkırır tarzda kusma ve hayati tehlike yaratan dehidratasyondan (sıvı kaybından) korur."}, {"k": 53, "z": "Orta", "q": "3,5 aylık (15 haftalık) bir bebeğin annesi, rotavirüs aşısının 1. dozunu yeni yaptırmak istiyor. Bu bebeğe rotavirüs aşısına başlanabilir mi? Neden?", "a": "Hayır, başlanamaz. Rotavirüs aşılamasına doğumdan sonraki ilk 6-12 haftada başlanmalı ve ilk doza başlama yaşı 3 ayı (15 haftayı) geçmemelidir."}, {"k": 54, "z": "Orta", "q": "Özel aşılar hakkında bilgi almak isteyen bir anneye Meningokok hastalığının etkenini ve vücutta hangi ağır klinik tabloyla kendini gösterebileceğini nasıl açıklarsınız?", "a": "Meningokok enfeksiyonlarına Neisseria meningitidis bakterisi yol açar. Ağır meningokoksemi tablosunda hızla ilerleyen yaygın purpurik döküntüler ve hayati risk oluşturan menenjit/sepsis görülebilir."}, {"k": 55, "z": "Orta", "q": "Yenidoğan/bebeklik döneminde özel olarak Meningokok aşısı planlanan bir bebekte, aşı hangi aylarda ve hangi anatomik bölgeye uygulanır?", "a": "Bebeklerde 2. ve 6. aylarda primer dozlar, 12. ayda ise rapel dozu olmak üzere uyluğun ön-dış yüzündeki vastus lateralis kasına uygulanır."}, {"k": 56, "z": "Orta", "q": "Kasım ayında doğan 20 günlük bir yenidoğanın annesi, \"Kış geldi, bebeğime grip (influenza) aşısı yaptıralım mı?\" diye soruyor. Ebe olarak yaş sınırını ve bebeği gripten nasıl koruyabileceğini açıklayınız.", "a": "İnfluenza aşısı 6 aydan küçük bebeklere ve yenidoğanlara (0-28 gün) uygulanmaz; bebeğin en az 6 aylık olması şarttır. 6 ay altındaki bebekleri korumak için ev temaslılarının ve bakıcılarının grip aşısı olması önerilir."}, {"k": 57, "z": "Orta", "q": "8 aylık doğuştan kalp hastalığı olan bir bebeğin ailesi, grip aşısının bebekleri için gerekli olup olmadığını soruyor. Endikasyon durumunu değerlendiriniz.", "a": "Bebek 6 ayını doldurmuştur ve doğuştan kalp hastalığı bulunması nedeniyle mevsimsel gripten ağır etkilenebilecek öncelikli risk grubundadır; grip aşısı kesinlikle yapılmalıdır."}, {"k": 58, "z": "Orta", "q": "2 yaşındaki bir çocuğa grip aşısı planlanırken anamnezde çocuğun geçmişte Guillain-Barré sendromu geçirdiği öğreniliyor. Bu durumda grip aşısı uygulanmalı mıdır?", "a": "Hayır; Guillain-Barré sendromu geçmişi, influenza (grip) aşısı için kontrendikasyonlar arasında yer almaktadır."}, {"k": 59, "z": "Kolay", "q": "Pediatrik hastalarda intramüsküler (IM) enjeksiyon bölgelerini gösteren bir eğitim afişinde, hangi bölgenin üzerinde kırmızı ünlem işaretiyle \"Pediatrik hastalarda zorunlu kalmadıkça önerilmemektedir\" uyarısı yer alır?", "a": "Dorsogluteal bölge (kalça üst-dış kadranı), siyatik sinir ve gluteal arter yakınlığı nedeniyle çocuklarda önerilmez."}, {"k": 60, "z": "Orta", "q": "15 günlük bir yenidoğana IM enjeksiyon yapacaksınız. Yaşa ve bölgelere göre ilaç miktarı tablosuna göre, yenidoğanda vastus lateralis kasına tek seferde uygulanabilecek maksimum ilaç miktarı ne kadardır?", "a": "Yenidoğan (0-28 gün) grubunda vastus lateralis kasına tek seferde en fazla 0,5 ml ilaç uygulanabilir."}, {"k": 61, "z": "Orta", "q": "18 aylık (oyun çocukluğu dönemi: 1-3 yaş) bir çocuğa aynı anda hem bacağından hem kolundan enjeksiyon yapılması gerekiyor. Bu yaş grubunda Deltoid kasının kullanım kuralı ve maksimum hacim sınırı nedir?", "a": "1-3 yaş grubunda deltoid kası yalnızca birden fazla enjeksiyon sırasında vastus lateralise ek olarak kullanılır ve maksimum ilaç miktarı 0,5 - 1 ml'dir."}, {"k": 62, "z": "Orta", "q": "7 yaşındaki (okul çocukluğu dönemi: 3-10 yaş) ve 28 kg ağırlığındaki bir çocuğa deltoid kasından aşı yapılacaktır. Kullanılacak iğne uzunluğu kaç mm olmalıdır?", "a": "3-10 yaş grubunda 60 kg'ın altındaki çocuklar için deltoid bölgesinde 16 mm iğne uzunluğu kullanılır (vastus lateralis için ise <60 kg'da 25 mm kullanılır)."}, {"k": 63, "z": "Kolay", "q": "IM enjeksiyon hazırlığı sırasında flakondan ilacı enjektöre çektikten sonra, aynı iğne ucuyla bebeğe enjeksiyon yapmak isteyen stajyere hangi kuralı hatırlatırsınız?", "a": "İğne uçları ilaç hazırlama işleminden sonra mutlaka değiştirilmelidir. Pediatrik hastalarda daima 22-25 gauge iğne ucu kullanılmalıdır."}, {"k": 64, "z": "Kolay", "q": "Pediatrik bir hastaya vastus lateralis kasına IM enjeksiyon yaparken iğneyi cilde hangi açıyla batırmalısınız ve işlem sonrası hastayı alerjik reaksiyon açısından en az kaç dakika gözlemlemelisiniz?", "a": "IM enjeksiyon cilde 90 derecelik (90°) açı ile yapılmalı ve hasta anafilaksi/alerjik reaksiyon riskine karşı işlem sonrası en az 15 dakika klinikte gözlenmelidir."}, {"k": 65, "z": "Orta", "q": "CDC rehberlerine göre pediatrik hastalarda vastus lateralis ve deltoid kaslarına IM enjeksiyon yaparken neden aspirasyon (pistonu geri çekme) yapılmasına gerek yoktur?", "a": "Çünkü vastus lateralis ve deltoid kasları büyük kan damarlarına uzaktır ve aspirasyon işlemi gereksiz yere prosedürel ağrıyı artırır. Aspirasyon yalnızca erişkinlerde gluteal arter yakınlığı nedeniyle dorsogluteal bölgede yapılır."}, {"k": 66, "z": "Kolay", "q": "4 aylık bir bebek aşı için getiriliyor ancak muayenede 39 derece ateşi ve orta-ağır şiddette akut enfeksiyonu olduğu saptanıyor. Bu durumda aşıları kalıcı olarak iptal mi edilir, yoksa ne yapılır?", "a": "Orta-ağır akut hastalık durumunda aşılar kalıcı olarak iptal edilmez; hastalık tablosu düzelene kadar geçici olarak ertelenir."}, {"k": 67, "z": "Orta", "q": "Kızamık geçiren bir hasta ile aynı evde bulunan ve aşısız olduğu bilinen 14 aylık sağlıklı bir çocuğa, temastan sonraki ilk kaç saat içinde KKK aşısı yapılırsa koruyucu profilaksi sağlanabilir?", "a": "Kızamık teması sonrasında uygun adaylara ilk 72 saat içinde KKK aşısı uygulanarak temas sonrası erken profilaksi sağlanabilir."}, {"k": 68, "z": "Orta", "q": "Aşıların kontaminasyonunu önlemek amacıyla kullanılan ve bazı balık türlerinde de doğal olarak bulunabilen koruyucu madde hangisidir?", "a": "Tiyomersal, aşılarda kontaminasyonu önlemek için kullanılan koruyucu bileşendir."}, {"k": 69, "z": "Orta", "q": "Kontrolsüz infantil spazm veya ilerleyici ensefalopati gibi stabil olmayan nörolojik bozukluğu olan bir bebekte, Altılı Karma Aşı'nın hangi bileşeni açısından dikkatli değerlendirme ve erteleme gerekir?", "a": "Boğmaca bileşeni açısından nörolojik tablo stabilize olana dek dikkatli değerlendirme ve erteleme gerekir."}, {"k": 70, "z": "Kolay", "q": "Suçiçeği ve KKK aşılarının standart uygulama yolu nedir? (Prospektüse göre IM uygulanabilse de öncelikli belirtilen yol hangisidir?)", "a": "Her iki canlı viral aşı da cilt altı (subkutan - SC) (veya ürün prospektüsüne göre kas içi - IM) olarak uygulanır."}, {"k": 71, "z": "Orta", "q": "34 haftalık doğan prematüre bir bebeğin annesi, bebeğinin zamanında doğan bebeklere göre neden daha kolay enfeksiyon kaptığını soruyor. Prematüre ve term bebek arasındaki bağışıklık farklarını açıklayınız.", "a": "Prematüre bebeklerde bağışıklık sistemi henüz tam olgunlaşmamıştır; doğal ve kazanılmış bağışıklık hücreleri daha az gelişmiştir, antikor düzeyleri düşüktür ve deri ile mukoza bariyerleri tam gelişmediği için mikroorganizmaların vücuda girişi kolaydır."}, {"k": 72, "z": "Orta", "q": "Prematüre bir bebeğin anne babası, \"Bebeğimiz erken doğduğu için hep böyle savunmasız mı kalacak, bağışıklığı ne zaman term bebeklere yetişir?\" diye endişeleniyor. Nasıl bilgilendirirsiniz?", "a": "Yaşamın ilk yılında bebeğin bağışıklık sistemi hızla gelişir ve prematüre bebeklerle term bebekler arasındaki bağışıklık farkı zamanla azalır; bu süreçte aşıların zamanında yapılması ve anne sütü çok önemlidir."}, {"k": 73, "z": "Kolay", "q": "32 gebelik haftasında doğan bir prematüre bebeğin annesi, 2. ay aşıları için \"Bebeğim 2 ay erken doğdu, aşılarını 4 aylık olunca mı yaptıracağız?\" diye soruyor. Kronolojik yaş ve düzeltilmiş yaş kuralını açıklayınız.", "a": "Prematüre bebeklerde aşılar düzeltilmiş yaşa göre değil, doğduğu günden itibaren geçen süre olan kronolojik yaşa göre uygulanır. Prematüre doğum tek başına aşıların ertelenmesi için bir neden değildir."}, {"k": 74, "z": "Kolay", "q": "Düşük doğum ağırlıklı bir prematüre bebeğin babası, \"Bebeğim çok zayıf, aşıların dozunu yarım yapsanız daha güvenli olmaz mı?\" diye soruyor. Ebe olarak doz kuralını nasıl açıklarsınız?", "a": "Prematüre bebeklerde aşı dozları kesinlikle azaltılmaz; bağışıklık yanıtının yeterli oluşabilmesi için önerilen tam dozda uygulanır."}, {"k": 75, "z": "Orta", "q": "Yenidoğan yoğun bakımda izlenen 29 haftalık çok küçük bir prematüre bebeğe ilk doz aşıları uygulandıktan sonra hemşire ve ebe ekibi bebeği monitöre bağlı olarak yakından izliyor. Aşı sonrası hangi iki spesifik bulgu açısından izlem gereklidir?", "a": "Çok küçük prematürelerde aşı uygulaması sonrasında apne (solunum durması) ve bradikardi (kalp hızının yavaşlaması) gelişebileceğinden yakın izlem gerekir."}, {"k": 76, "z": "Orta", "q": "Sağlık sorunları nedeniyle 2. ay aşıları 3,5. aya kadar gecikmiş olan bir prematüre bebeğin ailesi, \"Süreyi kaçırdık, aşı serisine en baştan mı başlayacağız?\" diye endişeleniyor. Nasıl yanıt verirsiniz?", "a": "Aşı serileri gecikse bile genellikle baştan başlatılmaz; kalınan yerden takvime uygun aralıklarla devam edilerek eksik dozlar tamamlanır."}, {"k": 77, "z": "Orta", "q": "Annesi HBsAg negatif olan, 33 haftalık ve 1850 gram ağırlığında doğan bir prematüre bebekte ilk doz Hepatit B aşısı doğumda hemen yapılmak zorunda mıdır, yoksa nasıl bir planlama yapılır?", "a": "Anne HBsAg negatif ve bebeğin doğum ağırlığı 2000 gramın altındaysa, düşük doğum ağırlığında antikor yanıtı zayıf olabileceğinden ilk doz Hepatit B aşısı bebeğin 1 aylık olmasına veya taburculuğuna ertelenebilir."}, {"k": 78, "z": "Orta", "q": "Annesi HBsAg pozitif olan ve 1600 gram ağırlığında doğan bir prematüre bebekte, ağırlığı 2000 gramın altında olduğu için Hepatit B aşısını 1. aya erteleyebilir miyiz? Doğru yaklaşım nedir?", "a": "Hayır, kesinlikle ertelenmez! Anne HBsAg pozitifse bebeğin doğum haftasına ve ağırlığına bakılmaksızın doğumdan sonraki ilk 12 saat içinde hem Hepatit B aşısı hem de Hepatit B immünglobulini (HBIG) birlikte uygulanmalıdır."}, {"k": 79, "z": "Orta", "q": "Acil doğumla hastaneye başvuran ve gebelik takibi olmayan bir annenin HBsAg testi sonucu henüz çıkmadan bebek doğmuştur. Bebeğin Hepatit B profilaksisi için nasıl karar verilir?", "a": "Annenin HBsAg durumu bilinmiyorsa pozitif kabul edilerek gecikmeden ilk 12 saat içinde gerekli koruyucu uygulamalar (aşı ve HBIG) değerlendirilip uygulanır."}, {"k": 80, "z": "Orta", "q": "35 gebelik haftasında, 2300 gram ağırlığında doğan bir prematüre bebeğe BCG aşısı ne zaman uygulanır? Özel bir yaş/kilo şartı beklenir mi?", "a": "34 hafta ve üzerinde (≥ 34 hafta) doğan prematüre bebeklerde BCG aşısı term bebekler gibi kronolojik yaşa göre (2. ayın sonunda) uygulanır."}, {"k": 81, "z": "Orta", "q": "31 gebelik haftasında doğan bir prematüre bebeğe BCG aşısı yapılabilmesi için 2026 önerilerine göre hangi üç koşulun aynı anda sağlanması gerekir?", "a": "34 haftanın altında doğan prematürelerde; 1) Postkonsepsiyonel yaşın ≥ 34 hafta olması, 2) En az 2 ay kronolojik yaşın dolması ve 3) Ağırlığın ≥ 2000 gram olması koşulları birlikte aranır."}, {"k": 82, "z": "Orta", "q": "32 gebelik haftasında doğan bir prematüre bebeğe Rotavirüs aşısı uygulanırken hangi yaş esas alınır ve serinin en geç kaçıncı aydan önce tamamlanması gerekir?", "a": "Prematüre bebeklerde rotavirüs aşısı için kronolojik yaş esas alınır; 6. haftadan itibaren başlanır, ilk doz 15. haftadan önce yapılır ve tüm aşı serisi 8. aydan önce tamamlanır."}, {"k": 83, "z": "Orta", "q": "Kış mevsiminde taburcu edilecek olan 30 haftalık bir prematüre bebeğin ailesine RSV (Respiratuvar Sinsityal Virüs) hastalığının neden bu kadar tehlikeli olduğunu ve bebeği nasıl koruyabileceklerini anlatınız.", "a": "RSV özellikle prematürelerde ağır alt solunum yolu enfeksiyonlarına ve bronşiolite yol açar. Korunmak için gebelikte uygun zamanda maternal RSV aşısı, bebeğe uygulanan uzun etkili monoklonal antikorlar, sıkı el hijyeni ve hasta kişilerle temastan kaçınma yöntemleri uygulanır."}, {"k": 84, "z": "Orta", "q": "Yenidoğan servisinde taburculuk planı yapılan iki prematüre bebekten biri 31 haftalık, diğeri 35 haftalık doğmuştur. RSV korunması açısından hangi grup özellikle özel değerlendirme gerektirir?", "a": "Her prematüreye aynı uygulama yapılmaz; doğum haftası, annenin aşılanma durumu ve risk faktörleri değerlendirilir. Özellikle 32 haftanın altında doğan bebekler RSV açısından özel değerlendirilmesi gereken gruptadır."}, {"k": 85, "z": "Kolay", "q": "Yenidoğan servisinden taburcu olacak bir ailenin evinde sigara içen bireyler olduğu öğreniliyor. Taburculuk sonrası bebeğin bağışıklığını korumak için aileye verilecek temel eğitim maddeleri nelerdir?", "a": "Ev ortamında kesinlikle sigara içilmemesi, bebeğe dokunmadan önce ellerin yıkanması, hasta kişilerin ziyarete gelmemesi, kalabalık ortamlardan kaçınılması, anne sütüyle beslenmenin sürdürülmesi ve aşı randevularının aksatılmaması gerektiği öğretilmelidir."}, {"k": 86, "z": "Kolay", "q": "Ebe olarak taburculuk eğitimi verdiğiniz bir anneye, bebeğinde enfeksiyon geliştiğini gösteren ve hemen hastaneye başvurmasını gerektiren vücut sıcaklığı değişimleri nelerdir?", "a": "Sadece yüksek ateş değil, yenidoğanlarda enfeksiyonun önemli bir bulgusu olan vücut sıcaklığında düşme (hipotermi) de acil değerlendirme gerektirir."}, {"k": 87, "z": "Kolay", "q": "Taburculuk eğitiminin kalıcı olması ve ailenin evde paniğe kapılmaması için ebelik açısından hangi iki uygulama yöntemini kullanmalısınız?", "a": "Aileye mutlaka yazılı taburculuk planı verilmeli ve bebeğin bakımına yönelik uygulamalar (el yıkama, ateş ölçümü vb.) gösterilerek öğretilmelidir."}, {"k": 88, "z": "Orta", "q": "Yenidoğan servisinde çalışan bir ebenin sadece ilaç ve aşı uygulamakla kalmayıp, bebeğin bağışıklığının korunmasındaki bütüncül rolünü dört maddeyle özetleyiniz.", "a": "Vital bulguları ve genel durumu takip ederek enfeksiyon belirtilerini erken fark etmek, el hijyeni ve aseptik bakım kurallarına uymak, anne sütü ve emzirmeyi desteklemek, aileyi eğitip aşı/RSV takibini sağlamak."}, {"k": 89, "z": "Kolay", "q": "ASM'de aşı yaptırmak istemeyen bir ebeveynle karşılaştığınızda, toplumda sık görülen aşı reddi nedenlerinden dört tanesini hatırlayarak anneyi yargılamadan dinliyorsunuz. Bu nedenler neler olabilir?", "a": "Yan etkilerden korkma, aşı içeriklerinin zararlı olduğuna inanma, otizm iddiaları, sosyal medyadaki yanlış bilgiler, sağlık çalışanlarına güvensizlik veya dini/kültürel inançlar."}, {"k": 90, "z": "Orta", "q": "Aşılar hakkında bilimsel bilgileri dinlemesine ve yan etkilerin nadir olduğunu bilmesine rağmen kişisel inançları nedeniyle aşıyı reddeden ebeveyn ile, aşıların önemini hiç bilmediği için yaptırmayan ebeveyn arasındaki kavramsal fark nedir?", "a": "İlk durum bilinçli aşı reddi, bilgi eksikliği ve yanlış inanışlar nedeniyle yaptırılmaması ise bilinçsiz aşı reddi olarak tanımlanır (bunlar açıklayıcı kavramlardır, resmi sınıflandırma değildir)."}, {"k": 91, "z": "Orta", "q": "33 haftalık doğan bir prematüre bebeğin enfeksiyon riskini değerlendiren bir ebe, bebeğin anamnezinde hangi üç temel parametreyi mutlaka dikkate almalıdır?", "a": "Bebeğin doğum haftası, doğum ağırlığı ve eşlik eden hastalıkları dikkate alınmalıdır."}, {"k": 92, "z": "Orta", "q": "İlk 3 ay içinde rutin BCG aşısı yapılmamış ve 5 aylıkken polikliniğe getirilmiş bir bebeğe PPD (tüberkülin deri testi) yapılmadan doğrudan BCG aşısı yapılabilir mi?", "a": "Hayır; BCG aşısı ilk 3 ay içinde doğrudan yapılabilirken, 3. aydan sonra uygulanacaksa öncesinde mutlaka PPD testi yapılmalı ve sonucuna göre aşı uygulanmalıdır."}, {"k": 93, "z": "Orta", "q": "Sağlık çalışanı olan bir ebelik öğrencisi, staja başlamadan önce enfeksiyon riski nedeniyle kendi aşılarını kontrol ettirmek istiyor. Sunumdaki endikasyonlara göre sağlık çalışanlarına önerilen aşılardan üçünü sayınız.", "a": "Hepatit B, Suçiçeği (Varicella) ve KKK (ayrıca grip/meningokok risk durumuna göre) sağlık çalışanlarına endike olan aşılardır."}, {"k": 94, "z": "Orta", "q": "Doğuştan dalağı olmayan (aspleni) veya kompleman eksikliği bulunan bir çocukta özellikle hangi iki bakteriyel etkene karşı geliştirilen aşıların yapılması hayati önem taşır?", "a": "Kapsüllü bakteriler olan Pnömokok (KPA) ve Meningokok aşıları aspleni ve kompleman eksikliğinde kesin endikedir."}, {"k": 95, "z": "Orta", "q": "Kronik karaciğer hastalığı bulunan bir çocukta, karaciğer yetmezliği ve ağır enfeksiyon tablosunu önlemek için özellikle önerilen hepatit aşıları hangileridir?", "a": "Hepatit A ve Hepatit B aşıları kronik karaciğer hastalığı olan bireylerde öncelikli endikasyondur."}, {"k": 96, "z": "Orta", "q": "65 yaş ve üzeri bireylerin bulunduğu kalabalık bir ailede yaşayan bebek için, evdeki büyükanne ve büyükbabaya hangi iki aşının önerildiğini hatırlatarak aileye danışmanlık verebilirsiniz?", "a": "65 yaş ve üzeri erişkinlere Pnömokok ve Grip aşıları önerilmektedir."}, {"k": 97, "z": "Orta", "q": "Yenidoğan yoğun bakım ünitesinde yatan bir prematüre bebeğe ağızdan Rotavirüs aşısı uygulandıktan sonra ünitede neden özel bir enfeksiyon kontrol planlaması yapılır?", "a": "Rotavirüs aşısı canlı zayıflatılmış bir aşı olduğu için aşılanan bebeğin dışkısıyla aşı virüsü atılabilir; YYBÜ'deki diğer savunmasız prematüre bebeklere bulaşı önlemek için el hijyeni ve bez değişimi gibi enfeksiyon kontrol önlemleri planlanır."}, {"k": 98, "z": "Kolay", "q": "Paslı bir metalle yaralanma sonrası acil servise başvuran bir gebeye, tetanos profilaksisi amacıyla hangi aşı uygulanabilir?", "a": "Endikasyona göre Td (veya gebelik haftasına uygun Tdab) aşısı tetanos profilaksisi amacıyla uygulanabilir."}, {"k": 99, "z": "Orta", "q": "Neomisin antibiyotiğine karşı daha önce şiddetli anafilaksi (alerjik şok) geliştirmiş bir çocukta, çocukluk çağı rutin aşılarından hangileri kontrendikedir?", "a": "Suçiçeği (Varicella), KKK ve OPA aşıları neomisine karşı anafilaksi öyküsü olanlarda kontrendikedir."}, {"k": 100, "z": "Orta", "q": "Doğumdan itibaren yenidoğanın bağışıklığını korumak için ebenin uyguladığı üç temel kalkanı (doğal beslenme, aktif bağışıklama ve çevre kontrolü) bir cümleyle özetleyiniz.", "a": "Doğumdan sonraki ilk 1 saat içinde kolostrumla emzirmeyi başlatmak, ulusal takvime uygun zamanında aşılama yapmak ve el hijyeni/hasta temasından kaçınma konusunda aileye etkili eğitim vererek bebeğin bağışıklığını bütüncül olarak korumaktır."}]};
+(() => {
+const $ = id => document.getElementById(id);
+const h = s => { let x = 5381; for (const c of s) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x; };
+const K1 = 3859522145, K2 = 3859527522;
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-      // 'ben kimim' etiketli isimler (Çıktıklarında yedek havuzdan 2. eş seçilebilir):
-      benKimimListesi: [
-        "Neşe Bayram",
-        "Aynur Buse Arı",
-        "Elmas Köseoğlu",
-        "Dilara Yetgin",
-        "Gülsüm Sude Eskioğlu"
-      ],
+let M = 0;                         // 1 veya 2
+let names = DATA.p.map(p => p.n);  // çarktaki isimler
+const byName = Object.fromEntries(DATA.p.map(p => [p.n, p]));
+let queue = [], deck = [], carry = null, current = null, curQ = null, busy = false;
 
-      // Biri gelmemişse soru sorulacak veya 'ben kimim' için 2. eş olarak seçilecek havuz:
-      yedekVeEslestirmeHavuzu: [
-        "Aslıhan Sarıkaya",
-        "Nedime Selim",
-        "Buse Kayatemir",
-        "Fatma Gül Oğuz",
-        "Melehat Taşkıran",
-        "Menel İnci Köse",
-        "Fatma Pehlivan",
-        "Emine Tek",
-        "Hatice Fatima Kader Akkurt",
-        "Melike Kurnaz",
-        "Nurcan Selin Aktaş",
-        "İrem Coşkun",
-        "Reyyan Polat",
-        "Ece İrem Atlamaz",
-        "Hacer Çelikten",
-        "Gizem Tenbel",
-        "Gülseren Baloğlu",
-        "Zeynep Reyyan Beyoğlu",
-        "Medine Sena Elçi",
-        "Aslı Yılmaz",
-        "Sude Erdoğan",
-        "Ayşe Ceren Günal",
-        "Elif Karakaya",
-        "Filiz Çelik",
-        "Hayrunisa Erdem",
-        "Zeynep Özcan",
-        "Zeynep Şimşek",
-        "Ece Korkmaz",
-        "Ezgi Yaşar",
-        "Yıldız Kara",
-        "Meryem Çağla Aydın",
-        "Fatma Nur Gökbulut",
-        "Havva Baysal",
-        "Elife Tuncer",
-        "Esra Konmaz",
-        "İlkay Bilgili",
-        "Elif Tiritci",
-        "Arzu Eroğlu",
-        "Elif Naz Şepcier",
-        "Büşra Gül Güler",
-        "Hatice Öztürk",
-        "Gülhayat Erenus",
-        "Dilek Aydın",
-        "Beril Naz Doğan",
-        "İremroj Kaya",
-        "Fatmanur Beşaltı",
-        "Tuğçe Eker",
-        "Merve İnan",
-        "Elif Gülcan",
-        "Berna Günay",
-        "Süeda Fatma Gül",
-        "Elif Naz Çıra",
-        "Sultan Aslanova"
-      ]
-    };
+/* ---------- giriş ---------- */
+function tryLogin() {
+  const raw = ($('pw').value || '').replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 1632)).replace(/[０-９]/g, c => String(c.charCodeAt(0) - 65296)).replace(/\D/g, '');
+  const v = h(raw);
+  if (v === K1) M = 1; else if (v === K2) M = 2;
+  else { $('gateErr').textContent = 'Şifre hatalı'; const c = $('gateCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); $('pw').value = ''; return; }
+  start();
+}
+$('goBtn').addEventListener('click', tryLogin);
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); tryLogin(); } });
 
-    const BASLANGIC_LISTESI = [
-      ...GIZLI_AYARLAR.yedekVeEslestirmeHavuzu,
-      ...GIZLI_AYARLAR.hileliCikacaklar,
-      ...GIZLI_AYARLAR.aslaCikmasin,
-      ...GIZLI_AYARLAR.benKimimListesi
-    ];
+function start() {
+  if (M === 1) {
+    const holders = DATA.p.filter(p => p.q).map(p => p.n);
+    const AY = 'AYŞEGÜL ARISOY';
+    const rest = shuffle(holders.filter(n => n !== AY));
+    rest.splice(Math.min(2, rest.length), 0, AY);
+    queue = rest;
+  } else {
+    deck = shuffle(DATA.d);
+  }
+  $('gate').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  layout(); window.addEventListener('resize', layout); step(0); updCount();
+}
 
-    // Soru Çarkı Dilimleri
-    const SORU_KATEGORILERI = [
-      "Klinik Vaka",
-      "Farmakoloji",
-      "Ayırıcı Tanı",
-      "Acil Yaklaşım",
-      "Patofizyoloji",
-      "Sürpriz Soru"
-    ];
+/* ---------- ses ---------- */
+let AC = null;
+function tick(f = 1800, d = .03, v = .06) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'triangle'; o.frequency.value = f; g.gain.value = v;
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
 
-    // Standart ve Kazık Soru Havuzu (Dilediğiniz gibi düzenleyebilirsiniz)
-    const SORU_HAVUZU = {
-      normal: [
-        {
-          kategori: "Klinik Vaka",
-          soru: "Toplum kökenli pnömoni ön tanısıyla polikliniğe başvuran, ek hastalığı olmayan genç bir erişkinde ilk basamak ampirik antibiyotik tercihi nedir?",
-          cevap: "Amoksisilin veya makrolid (azitromisin / klaritromisin) ya da doksisiklin."
-        },
-        {
-          kategori: "Farmakoloji",
-          soru: "Beta-bloker kullanan bir astım hastasında bronkospazm gelişmesinin temel reseptör mekanizması nedir?",
-          cevap: "Bronş düz kaslarındaki Beta-2 adrenerjik reseptörlerin blokajı."
-        },
-        {
-          kategori: "Ayırıcı Tanı",
-          soru: "Demir eksikliği anemisi ile beta-talasemi taşıyıcılığını hemogram parametreleriyle ayırt etmede kullanılan en pratik indeks nedir?",
-          cevap: "Mentzer İndeksi (MCV / RBC oranı; <13 talasemi taşıyıcılığı lehine, >13 demir eksikliği lehinedir)."
-        },
-        {
-          kategori: "Acil Yaklaşım",
-          soru: "Anafilaksi tablosuyla gelen erişkin bir hastada ilk uygulanması gereken ilaç, dozu ve uygulama yolu nedir?",
-          cevap: "Adrenalin (Epinefrin) 0.3 - 0.5 mg (1:1000'lik solüsyondan), uyluk anterolateraline intramüsküler (IM)."
-        },
-        {
-          kategori: "Patofizyoloji",
-          soru: "Nefrotik sendromda gelişen ödemin klasik 'underfill' hipotezindeki temel başlangıç basamağı nedir?",
-          cevap: "Masif proteinüriye bağlı hipoalbüminemi ve plazma onkotik basıncının düşmesi."
-        },
-        {
-          kategori: "Sürpriz Soru",
-          soru: "Akut pankreatitin en sık iki etiyolojik nedeni nedir?",
-          cevap: "Safra taşları (biliyer) ve alkol kullanımı."
-        }
-      ],
-      kazik: [
-        {
-          kategori: "Klinik Vaka",
-          soru: "Sjögren sendromu tanılı bir hastada distal renal tübüler asidoz (Tip 1 RTA) geliştiğinde, idrar anyon açığı (UAG) nasıl değişir ve potasyum düzeyi neden düşüktür?",
-          cevap: "İdrar anyon açığı pozitifleşir (NH4+ atılımı bozulduğu için). Distal nefrona artan Na+ sunumu ve sekonder hiperaldosteronizm nedeniyle K+ sekresyonu artar, hipokalemi gelişir."
-        },
-        {
-          kategori: "Farmakoloji",
-          soru: "Lityum intoksikasyonunda tiazid diüretiklerin kontrendike olmasının ve hemodiyaliz endikasyon sınırlarının (akut vs. kronik) nefrondaki mekanizması nedir?",
-          cevap: "Tiazidler distal sodyum kaybıyla proksimal tübülde kompansatuar Na+ ve lityum geri emilimini artırır. Akut alımda >4.0 mEq/L, kronik zehirlenmede nörolojik bulgu varsa >2.5 mEq/L diyaliz endikasyonudur."
-        },
-        {
-          kategori: "Ayırıcı Tanı",
-          soru: "Whipple hastalığı ile Mycobacterium avium complex (MAC) enteritini duodenal biyopside PAS boyası dışında kesin olarak ayıran histopatolojik boyama nedir?",
-          cevap: "Aside Dirençli Boyama (EZN / Ziehl-Neelsen): Her ikisi de PAS-pozitif makrofajlar içerir ancak MAC EZN-pozitif, Tropheryma whipplei ise EZN-negatiftir."
-        },
-        {
-          kategori: "Acil Yaklaşım",
-          soru: "Trisiklik antidepresan (TSA) aşırı dozunda EKG'de QRS genişlemesi (>100 ms) saptandığında verilen sodyum bikarbonatın iki ayrı koruyucu mekanizması nedir?",
-          cevap: "1) Serum pH'ını 7.45-7.55 aralığına çekerek ilacın sodyum kanallarına bağlanmasını azaltır; 2) Ekstraselüler sodyum yükü sağlayarak hızlı sodyum kanal blokajını yarışmalı olarak aşar."
-        },
-        {
-          kategori: "Patofizyoloji",
-          soru: "Bartter sendromu Tip 1 ile Gitelman sendromunu idrar kalsiyum atılımı üzerinden ayıran moleküler transporter farkı nedir?",
-          cevap: "Bartter Tip 1'de kalın çıkan koldaki NKCC2 bozuktur, paraselüler Ca2+ geri emilimi durur ve hiperkalsiüri görülür. Gitelman'da distal kıvrımlı tübüldeki NCCT bozuktur, TRPM6/Ca2+ emilimi artar ve hipokalsiüri olur."
-        },
-        {
-          kategori: "Sürpriz Soru",
-          soru: "Brugada sendromunda SCN5A mutasyonu sonucu epikardiyal aksiyon potansiyelinin hangi fazında, hangi iyon kanalı üzerinden 'dome' (kubbe) kaybı meydana gelir?",
-          cevap: "Faz 1'deki geçici dışa dönük potasyum akımının (Ito) baskın hale gelmesi ve Faz 0 hızlı sodyum (INa) akımının azalması sonucu epikardda aksiyon potansiyeli kubbesi kaybolur."
-        }
-      ]
-    };
+/* ---------- çark çizimi ---------- */
+const NAME_COLORS = ['#b8492a', '#24463b', '#d9a441', '#3f5e8c', '#8a5a7a', '#6c8a3f'];
+const Q_COLORS = ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#219ebc', '#3a0ca3', '#7209b7', '#f72585', '#06d6a0', '#ff7b00', '#4361ee', '#80b918'];
+const QW = Array.from({ length: 12 }, (_, i) => String(i + 1));
 
-    const PALETTE = [
-      "#1D3557",
-      "#E9C46A",
-      "#2A9D8F",
-      "#E76F51",
-      "#8D2B2B",
-      "#3D5A80",
-      "#F4A261",
-      "#457B9D",
-      "#6D597A",
-      "#588157"
-    ];
+const W = {
+  N: { c: $('cN'), wrap: $('wrapN'), hub: $('hubN'), rot: 0, size: 0 },
+  Q: { c: $('cQ'), wrap: $('wrapQ'), hub: $('hubQ'), rot: 0, size: 0 }
+};
 
-    // Durum Değişkenleri
-    let participants = [...BASLANGIC_LISTESI];
-    let history = [];
-    let personAngle = 0;
-    let questionAngle = 0;
-    let isPersonSpinning = false;
-    let isQuestionSpinning = false;
-    let lastWinner = null;
-    let lastWinnerWasRemoved = false;
+function layout() {
+  for (const k of ['N', 'Q']) {
+    const w = W[k], r = w.wrap.getBoundingClientRect();
+    let s = Math.min(r.width, r.height) - 20;
+    if (window.innerWidth <= 900) s = Math.min(window.innerWidth - 40, k === 'N' ? 620 : 420);
+    s = Math.max(240, Math.floor(s));
+    w.size = s;
+    const dpr = window.devicePixelRatio || 1;
+    w.c.width = s * dpr; w.c.height = s * dpr; w.c.style.width = s + 'px'; w.c.style.height = s + 'px';
+    if (window.innerWidth <= 900) w.wrap.style.height = (s + 30) + 'px';
+    w.wrap.style.setProperty('--r', (s / 2) + 'px');
+    const hs = Math.round(s * (k === 'N' ? .12 : .2));
+    w.hub.style.width = w.hub.style.height = hs + 'px';
+    w.hub.style.fontSize = Math.round(hs * .5) + 'px';
+  }
+  draw('N'); draw('Q');
+}
 
-    // Hile & Mod Durumları (Başlangıçta kapalıdır; SADECE çarpı [×] basılınca aktif olur)
-    let stealthProtectionActive = false;
-    let hardQuestionModeActive = false;
-    let riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
-
-    let normalQIndex = 0;
-    let kazikQIndex = 0;
-
-    // DOM Referansları
-    const tabPersonBtn = document.getElementById('tabPersonBtn');
-    const tabQuestionBtn = document.getElementById('tabQuestionBtn');
-    const personStage = document.getElementById('personStage');
-    const questionStage = document.getElementById('questionStage');
-
-    const personCanvas = document.getElementById('personCanvas');
-    const personCtx = personCanvas.getContext('2d');
-    const spinPersonBtn = document.getElementById('spinPersonBtn');
-    const personCenterHub = document.getElementById('personCenterHub');
-
-    const questionCanvas = document.getElementById('questionCanvas');
-    const questionCtx = questionCanvas.getContext('2d');
-    const spinQuestionBtn = document.getElementById('spinQuestionBtn');
-    const questionCenterHub = document.getElementById('questionCenterHub');
-    const backToPersonBtn = document.getElementById('backToPersonBtn');
-    const activeContestantBanner = document.getElementById('activeContestantBanner');
-    const activeContestantName = document.getElementById('activeContestantName');
-
-    const nameInput = document.getElementById('nameInput');
-    const addBtn = document.getElementById('addBtn');
-    const bulkToggleBtn = document.getElementById('bulkToggleBtn');
-    const bulkArea = document.getElementById('bulkArea');
-    const bulkInput = document.getElementById('bulkInput');
-    const bulkAddBtn = document.getElementById('bulkAddBtn');
-    const participantListEl = document.getElementById('participantList');
-    const countBadge = document.getElementById('countBadge');
-    const autoRemoveToggle = document.getElementById('autoRemoveToggle');
-    const shuffleBtn = document.getElementById('shuffleBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const historyListEl = document.getElementById('historyList');
-    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
-
-    // Kişi Modal Referansları
-    const winnerModal = document.getElementById('winnerModal');
-    const winnerModalTag = document.getElementById('winnerModalTag');
-    const modalCloseXBtn = document.getElementById('modalCloseXBtn');
-    const winnerNameText = document.getElementById('winnerNameText');
-    const roleCalloutBox = document.getElementById('roleCalloutBox');
-    const roleCalloutText = document.getElementById('roleCalloutText');
-    const partnerDisplayBox = document.getElementById('partnerDisplayBox');
-    const partnerActionRow = document.getElementById('partnerActionRow');
-    const pickPartnerBtn = document.getElementById('pickPartnerBtn');
-    const winnerSubText = document.getElementById('winnerSubText');
-    const restoreWinnerBtn = document.getElementById('restoreWinnerBtn');
-    const goToQuestionBtn = document.getElementById('goToQuestionBtn');
-
-    // Soru Modal Referansları
-    const questionModal = document.getElementById('questionModal');
-    const questionCategoryTag = document.getElementById('questionCategoryTag');
-    const questionTargetSubtitle = document.getElementById('questionTargetSubtitle');
-    const questionTextDisplay = document.getElementById('questionTextDisplay');
-    const answerBox = document.getElementById('answerBox');
-    const answerTextDisplay = document.getElementById('answerTextDisplay');
-    const toggleAnswerBtn = document.getElementById('toggleAnswerBtn');
-    const finishTurnBtn = document.getElementById('finishTurnBtn');
-
-    function normalizeName(str) {
-      return str.trim().toLocaleLowerCase('tr-TR');
+function draw(k) {
+  const w = W[k], ctx = w.c.getContext('2d'), dpr = window.devicePixelRatio || 1;
+  const s = w.size, R = s / 2 - 6, list = k === 'N' ? names : QW;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, s, s);
+  ctx.save(); ctx.translate(s / 2, s / 2);
+  ctx.beginPath(); ctx.arc(0, 0, R + 5, 0, Math.PI * 2); ctx.fillStyle = '#1c1915'; ctx.fill();
+  ctx.rotate(w.rot);
+  const n = list.length || 1, seg = Math.PI * 2 / n;
+  for (let i = 0; i < list.length; i++) {
+    const a0 = -Math.PI / 2 + i * seg;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath();
+    const pal = k === 'N' ? NAME_COLORS : Q_COLORS;
+    let col = pal[i % pal.length];
+    if (k === 'N' && n % pal.length === 1 && i === n - 1) col = pal[2];
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = 'rgba(243,237,226,.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save();
+    ctx.rotate(a0 + seg / 2);
+    ctx.fillStyle = (k === 'N' && col === '#d9a441') || (k === 'Q' && ['#e9c46a', '#06d6a0', '#f4a261'].includes(col)) ? '#1c1915' : '#fff';
+    if (k === 'N') {
+      const arc = seg * R * .92;
+      let fs = Math.min(15, Math.max(7, arc * .78));
+      ctx.font = `600 ${fs}px "Instrument Sans", system-ui, sans-serif`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      const maxW = R * .84 - R * .14;
+      let t = list[i];
+      while (ctx.measureText(t).width > maxW && fs > 6) { fs -= .5; ctx.font = `600 ${fs}px "Instrument Sans", system-ui, sans-serif`; }
+      ctx.fillText(t, R - 12, 0);
+    } else {
+      ctx.font = `800 ${Math.round(R * .17)}px "Fraunces", Georgia, serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('?', R * .68, 0);
     }
+    ctx.restore();
+  }
+  ctx.restore();
+}
 
-    function isProtectedName(name) {
-      const target = normalizeName(name);
-      return GIZLI_AYARLAR.aslaCikmasin.some(item => normalizeName(item) === target);
+function indexAtPointer(k) {
+  const list = k === 'N' ? names : QW, seg = Math.PI * 2 / list.length;
+  const a = ((-W[k].rot) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  return Math.floor(a / seg) % list.length;
+}
+
+function spinTo(k, idx, dur) {
+  return new Promise(res => {
+    const w = W[k], list = k === 'N' ? names : QW, n = list.length, seg = Math.PI * 2 / n, TAU = Math.PI * 2;
+    const f = .2 + Math.random() * .6;
+    const want = -((idx + f) * seg);
+    const cur = w.rot;
+    let delta = ((want - cur) % TAU + TAU) % TAU;
+    const target = cur + delta + TAU * (k === 'N' ? 6 + rnd(3) : 5 + rnd(3));
+    const t0 = performance.now();
+    let last = indexAtPointer(k);
+    const ease = t => 1 - Math.pow(1 - t, 4);
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      w.rot = cur + (target - cur) * ease(t);
+      draw(k);
+      const ix = indexAtPointer(k);
+      if (ix !== last) { last = ix; tick(k === 'N' ? 1900 : 1200, .025, .04); }
+      if (t < 1) requestAnimationFrame(frame); else { w.rot = target % TAU; res(); }
     }
+    requestAnimationFrame(frame);
+  });
+}
 
-    function isRiggedConfigName(name) {
-      const target = normalizeName(name);
-      return GIZLI_AYARLAR.hileliCikacaklar.some(item => normalizeName(item) === target);
+/* ---------- akış ---------- */
+function view(k) {
+  $('stage').className = 'stage v' + k;
+  layout();
+}
+function step(i) {
+  document.querySelectorAll('#steps span').forEach(s => { const n = +s.dataset.s; s.className = n === i ? 'on' : n < i ? 'ok' : ''; });
+}
+function updCount() { $('count').textContent = 'Çarkta ' + names.length + ' kişi'; }
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+
+function pickTarget() {
+  if (M === 1) {
+    if (carry) {
+      const pool = names.filter(n => !byName[n].q && n !== current);
+      if (pool.length) return pool[rnd(pool.length)];
+      const q = queue.filter(n => names.includes(n));
+      if (q.length) return q[0];
+      return names[rnd(names.length)];
     }
-
-    function isBenKimimName(name) {
-      const target = normalizeName(name);
-      return GIZLI_AYARLAR.benKimimListesi.some(item => normalizeName(item) === target);
-    }
-
-    function isYedekHavuzName(name) {
-      const target = normalizeName(name);
-      return GIZLI_AYARLAR.yedekVeEslestirmeHavuzu.some(item => normalizeName(item) === target);
-    }
-
-    // Görünüm Geçişleri
-    function switchStage(stage) {
-      if (stage === 'person') {
-        personStage.classList.add('active');
-        questionStage.classList.remove('active');
-        tabPersonBtn.classList.add('active');
-        tabQuestionBtn.classList.remove('active');
-        drawPersonWheel();
-      } else {
-        questionStage.classList.add('active');
-        personStage.classList.remove('active');
-        tabQuestionBtn.classList.add('active');
-        tabPersonBtn.classList.remove('active');
-        if (lastWinner) {
-          activeContestantName.textContent = lastWinner;
-          activeContestantBanner.classList.add('visible');
-        } else {
-          activeContestantBanner.classList.remove('visible');
-        }
-        drawQuestionWheel();
-      }
-    }
-
-    tabPersonBtn.addEventListener('click', () => switchStage('person'));
-    tabQuestionBtn.addEventListener('click', () => switchStage('question'));
-    backToPersonBtn.addEventListener('click', () => switchStage('person'));
-
-    // Ses Efektleri
-    let audioCtx = null;
-    function playTick() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.03);
-        gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.032);
-      } catch (e) {}
-    }
-
-    function playWinSound(isDramatic = false) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const notes = isDramatic ? [440, 554.37, 659.25, 880] : [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = isDramatic ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.07);
-          gain.gain.setValueAtTime(0.1, audioCtx.currentTime + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.07 + 0.25);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(audioCtx.currentTime + idx * 0.07);
-          osc.stop(audioCtx.currentTime + idx * 0.07 + 0.26);
-        });
-      } catch (e) {}
-    }
-
-    // Genel Çark Çizici
-    function renderWheelCanvas(canvasEl, ctxEl, items, angle, emptyText) {
-      const width = canvasEl.width;
-      const height = canvasEl.height;
-      const cx = width / 2;
-      const cy = height / 2;
-      const radius = width / 2 - 4;
-
-      ctxEl.clearRect(0, 0, width, height);
-
-      if (items.length === 0) {
-        ctxEl.beginPath();
-        ctxEl.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctxEl.fillStyle = '#EAE8E0';
-        ctxEl.fill();
-        ctxEl.fillStyle = '#5C5B57';
-        ctxEl.font = '700 24px Inter, sans-serif';
-        ctxEl.textAlign = 'center';
-        ctxEl.textBaseline = 'middle';
-        ctxEl.fillText(emptyText, cx, cy);
-        return;
-      }
-
-      const sliceAngle = (Math.PI * 2) / items.length;
-      const lightBgs = ['#E9C46A', '#F4A261'];
-
-      items.forEach((labelText, i) => {
-        const startAngle = angle + i * sliceAngle;
-        const endAngle = startAngle + sliceAngle;
-        const color = PALETTE[i % PALETTE.length];
-
-        ctxEl.beginPath();
-        ctxEl.moveTo(cx, cy);
-        ctxEl.arc(cx, cy, radius, startAngle, endAngle);
-        ctxEl.closePath();
-        ctxEl.fillStyle = color;
-        ctxEl.fill();
-
-        ctxEl.lineWidth = items.length > 40 ? 1.2 : 2.2;
-        ctxEl.strokeStyle = '#111111';
-        ctxEl.stroke();
-
-        ctxEl.save();
-        ctxEl.translate(cx, cy);
-        ctxEl.rotate(startAngle + sliceAngle / 2);
-        ctxEl.textAlign = 'right';
-        ctxEl.textBaseline = 'middle';
-        ctxEl.fillStyle = lightBgs.includes(color) ? '#111111' : '#FFFFFF';
-
-        let fontSize = 24;
-        if (items.length > 50) fontSize = 11.5;
-        else if (items.length > 35) fontSize = 14;
-        else if (items.length > 20) fontSize = 17;
-        else if (items.length > 10) fontSize = 21;
-
-        ctxEl.font = `800 ${fontSize}px Inter, sans-serif`;
-        const maxLen = items.length > 40 ? 22 : 18;
-        const text = labelText.length > maxLen ? labelText.slice(0, maxLen - 1) + '…' : labelText;
-        ctxEl.fillText(text, radius - 22, 0);
-        ctxEl.restore();
-      });
-    }
-
-    function drawPersonWheel() {
-      renderWheelCanvas(personCanvas, personCtx, participants, personAngle, 'Katılımcı Ekleyin');
-    }
-
-    function drawQuestionWheel() {
-      renderWheelCanvas(questionCanvas, questionCtx, SORU_KATEGORILERI, questionAngle, 'Kategori Yok');
-    }
-
-    // Hedef Kişi Seçimi
-    function pickTargetPersonIndex() {
-      const count = participants.length;
-      if (count === 0) return -1;
-
-      if (stealthProtectionActive) {
-        // 1. KAZIK (hileli) listesindekileri sırayla seç
-        while (riggedQueue.length > 0) {
-          const nextTarget = riggedQueue[0];
-          const foundIdx = participants.findIndex(
-            p => normalizeName(p) === normalizeName(nextTarget)
-          );
-          if (foundIdx !== -1) {
-            riggedQueue.shift();
-            return foundIdx;
-          } else {
-            riggedQueue.shift();
-          }
-        }
-
-        // 2. Kuyruk bittiyse korumalı ('normal') olmayan adaylar arasından seç
-        const eligibleIndices = [];
-        participants.forEach((name, idx) => {
-          if (!isProtectedName(name)) {
-            eligibleIndices.push(idx);
-          }
-        });
-
-        if (eligibleIndices.length > 0) {
-          return eligibleIndices[Math.floor(Math.random() * eligibleIndices.length)];
-        }
-      }
-
-      return Math.floor(Math.random() * count);
-    }
-
-    // 1. Çark (Kişi Çarkı) Dönüşü
-    function spinPersonWheel() {
-      if (isPersonSpinning || participants.length === 0) return;
-
-      isPersonSpinning = true;
-      spinPersonBtn.disabled = true;
-
-      const targetIndex = pickTargetPersonIndex();
-      const count = participants.length;
-      const sliceAngle = (Math.PI * 2) / count;
-
-      const pointerAngle = -Math.PI / 2;
-      const randomOffset = (Math.random() * 0.64 + 0.18) * sliceAngle;
-      const targetSliceAngle = targetIndex * sliceAngle + randomOffset;
-
-      let desiredMod = (pointerAngle - targetSliceAngle) % (Math.PI * 2);
-      if (desiredMod < 0) desiredMod += Math.PI * 2;
-
-      let currentMod = personAngle % (Math.PI * 2);
-      if (currentMod < 0) currentMod += Math.PI * 2;
-
-      let delta = desiredMod - currentMod;
-      if (delta <= 0) delta += Math.PI * 2;
-
-      const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
-      const totalRotation = extraSpins + delta;
-
-      const startAngle = personAngle;
-      const duration = 4200 + Math.random() * 600;
-      const startTime = performance.now();
-      let lastSlicePassed = -1;
-
-      function animate(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const ease = 1 - Math.pow(1 - progress, 4);
-
-        personAngle = startAngle + totalRotation * ease;
-        drawPersonWheel();
-
-        const normalized = (((-Math.PI / 2 - personAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        const currentSlice = Math.floor(normalized / sliceAngle);
-        if (currentSlice !== lastSlicePassed) {
-          playTick();
-          lastSlicePassed = currentSlice;
-        }
-
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          personAngle = startAngle + totalRotation;
-          drawPersonWheel();
-          isPersonSpinning = false;
-          spinPersonBtn.disabled = false;
-          handlePersonComplete(targetIndex);
-        }
-      }
-
-      requestAnimationFrame(animate);
-    }
-
-    function handlePersonComplete(winnerIndex) {
-      const winner = participants[winnerIndex];
-      if (!winner) return;
-
-      lastWinner = winner;
-      history.unshift(winner);
-
-      // Seçilen kişiye göre rol açıklaması ayarla
-      roleCalloutBox.classList.remove('visible');
-      partnerDisplayBox.style.display = 'none';
-      partnerActionRow.style.display = 'none';
-      winnerModalTag.className = 'modal-tag';
-      winnerModalTag.textContent = 'Katılımcı Seçildi';
-
-      if (isBenKimimName(winner)) {
-        winnerModalTag.className = 'modal-tag purple';
-        winnerModalTag.textContent = 'Ben Kimim Turu';
-        roleCalloutText.textContent = 'Bu katılımcı "Ben Kimim" oyunu için seçildi.';
-        roleCalloutBox.classList.add('visible');
-        partnerActionRow.style.display = 'block';
-      } else if (isYedekHavuzName(winner)) {
-        roleCalloutText.textContent = 'Genel Havuz: Biri gelmemişse soru sorulacak veya "Ben Kimim" için 2. eş olarak seçilebilir.';
-        roleCalloutBox.classList.add('visible');
-      }
-
-      if (autoRemoveToggle.checked) {
-        participants.splice(winnerIndex, 1);
-        lastWinnerWasRemoved = true;
-        winnerSubText.textContent = 'İsim aktif listeden otomatik olarak çıkarıldı.';
-        winnerSubText.className = 'winner-sub';
-        restoreWinnerBtn.style.display = 'inline-flex';
-      } else {
-        lastWinnerWasRemoved = false;
-        winnerSubText.textContent = 'Otomatik çıkarma kapalı, isim listede tutuldu.';
-        winnerSubText.className = 'winner-sub kept';
-        restoreWinnerBtn.style.display = 'none';
-      }
-
-      renderAll();
-      playWinSound(false);
-
-      winnerNameText.textContent = winner;
-      winnerModal.classList.add('active');
-    }
-
-    // "Ben Kimim" için Yedek Havuzdan 2. Eş Seçimi
-    pickPartnerBtn.addEventListener('click', () => {
-      const availablePartners = participants.filter(p => isYedekHavuzName(p));
-      const pool = availablePartners.length > 0 ? availablePartners : participants;
-
-      if (pool.length === 0) {
-        partnerDisplayBox.textContent = 'Havuzda eşleştirilecek aktif isim kalmadı.';
-        partnerDisplayBox.style.display = 'block';
-        return;
-      }
-
-      const chosenPartner = pool[Math.floor(Math.random() * pool.length)];
-      partnerDisplayBox.textContent = `2. Eş Seçildi: ${chosenPartner}`;
-      partnerDisplayBox.style.display = 'block';
-
-      if (autoRemoveToggle.checked) {
-        const idx = participants.findIndex(p => normalizeName(p) === normalizeName(chosenPartner));
-        if (idx !== -1) {
-          participants.splice(idx, 1);
-          history.unshift(`${chosenPartner} (2. Eş)`);
-          renderAll();
-        }
-      }
-      playWinSound(false);
-    });
-
-    // 2. Çark (Soru Çarkı) Dönüşü
-    function spinQuestionWheel() {
-      if (isQuestionSpinning || SORU_KATEGORILERI.length === 0) return;
-
-      isQuestionSpinning = true;
-      spinQuestionBtn.disabled = true;
-
-      const count = SORU_KATEGORILERI.length;
-      const targetIndex = Math.floor(Math.random() * count);
-      const sliceAngle = (Math.PI * 2) / count;
-
-      const pointerAngle = -Math.PI / 2;
-      const randomOffset = (Math.random() * 0.64 + 0.18) * sliceAngle;
-      const targetSliceAngle = targetIndex * sliceAngle + randomOffset;
-
-      let desiredMod = (pointerAngle - targetSliceAngle) % (Math.PI * 2);
-      if (desiredMod < 0) desiredMod += Math.PI * 2;
-
-      let currentMod = questionAngle % (Math.PI * 2);
-      if (currentMod < 0) currentMod += Math.PI * 2;
-
-      let delta = desiredMod - currentMod;
-      if (delta <= 0) delta += Math.PI * 2;
-
-      const extraSpins = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
-      const totalRotation = extraSpins + delta;
-
-      const startAngle = questionAngle;
-      const duration = 3600 + Math.random() * 500;
-      const startTime = performance.now();
-      let lastSlicePassed = -1;
-
-      function animate(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const ease = 1 - Math.pow(1 - progress, 4);
-
-        questionAngle = startAngle + totalRotation * ease;
-        drawQuestionWheel();
-
-        const normalized = (((-Math.PI / 2 - questionAngle) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-        const currentSlice = Math.floor(normalized / sliceAngle);
-        if (currentSlice !== lastSlicePassed) {
-          playTick();
-          lastSlicePassed = currentSlice;
-        }
-
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          questionAngle = startAngle + totalRotation;
-          drawQuestionWheel();
-          isQuestionSpinning = false;
-          spinQuestionBtn.disabled = false;
-          triggerSuddenQuestion(SORU_KATEGORILERI[targetIndex]);
-        }
-      }
-
-      requestAnimationFrame(animate);
-    }
-
-    // Soru Çarkı Durduğu Anda Aniden Açılan Soru Kartı
-    function triggerSuddenQuestion(selectedCategory) {
-      const useHardPool = hardQuestionModeActive || (lastWinner && isRiggedConfigName(lastWinner));
-      const pool = useHardPool ? SORU_HAVUZU.kazik : SORU_HAVUZU.normal;
-
-      const matching = pool.filter(q => normalizeName(q.kategori) === normalizeName(selectedCategory));
-      let chosenQuestion;
-
-      if (matching.length > 0) {
-        chosenQuestion = matching[Math.floor(Math.random() * matching.length)];
-      } else {
-        if (useHardPool) {
-          chosenQuestion = pool[kazikQIndex % pool.length];
-          kazikQIndex++;
-        } else {
-          chosenQuestion = pool[normalQIndex % pool.length];
-          normalQIndex++;
-        }
-      }
-
-      questionCategoryTag.textContent = selectedCategory;
-      questionTargetSubtitle.textContent = lastWinner
-        ? `${lastWinner} için soru geldi!`
-        : 'Soru Geldi!';
-
-      questionTextDisplay.textContent = chosenQuestion.soru;
-      answerTextDisplay.textContent = chosenQuestion.cevap;
-      answerBox.classList.remove('visible');
-      toggleAnswerBtn.textContent = 'Cevabı Göster';
-
-      playWinSound(true);
-      questionModal.classList.add('active');
-    }
-
-    // Listeye Geri Ekleme (Her zaman sıranın EN ARKASINA ekler)
-    function appendNameToBack(name) {
-      const clean = name.trim();
-      if (!clean) return;
-
-      const exists = participants.some(p => normalizeName(p) === normalizeName(clean));
-      if (!exists) {
-        participants.push(clean);
-      }
-
-      if (isRiggedConfigName(clean)) {
-        const inQueue = riggedQueue.some(q => normalizeName(q) === normalizeName(clean));
-        if (!inQueue) {
-          riggedQueue.push(clean);
-        }
-      }
-    }
-
-    function renderAll() {
-      drawPersonWheel();
-      renderParticipants();
-      renderHistory();
-    }
-
-    function renderParticipants() {
-      countBadge.textContent = participants.length;
-      participantListEl.innerHTML = '';
-
-      if (participants.length === 0) {
-        participantListEl.innerHTML =
-          '<div style="padding:14px; text-align:center; font-size:0.85rem; color:var(--ink-muted);">Liste boş. Yukarıdan isim ekleyin.</div>';
-        return;
-      }
-
-      participants.forEach((name, idx) => {
-        const row = document.createElement('div');
-        row.className = 'participant-item';
-
-        const left = document.createElement('div');
-        left.className = 'item-left';
-
-        const swatch = document.createElement('span');
-        swatch.className = 'color-swatch';
-        swatch.style.background = PALETTE[idx % PALETTE.length];
-
-        const text = document.createElement('span');
-        text.textContent = name;
-
-        left.appendChild(swatch);
-        left.appendChild(text);
-
-        const delBtn = document.createElement('button');
-        delBtn.className = 'remove-btn';
-        delBtn.innerHTML = '&times;';
-        delBtn.title = 'Listeden Çıkar';
-        delBtn.onclick = () => {
-          participants.splice(idx, 1);
-          renderAll();
-        };
-
-        row.appendChild(left);
-        row.appendChild(delBtn);
-        participantListEl.appendChild(row);
-      });
-    }
-
-    function renderHistory() {
-      if (history.length === 0) {
-        historyListEl.innerHTML =
-          '<span style="font-size:0.82rem; color:var(--ink-muted);">Henüz seçim yapılmadı.</span>';
-        return;
-      }
-
-      historyListEl.innerHTML = '';
-      history.forEach((entry, i) => {
-        const baseName = entry.replace(/\s*\(2\. Eş\)$/, '');
-        const chip = document.createElement('div');
-        chip.className = 'history-chip';
-        chip.innerHTML = `<span>#${history.length - i} ${escapeHtml(entry)}</span>`;
-
-        if (!participants.some(p => normalizeName(p) === normalizeName(baseName))) {
-          const backBtn = document.createElement('button');
-          backBtn.textContent = '+Geri Al';
-          backBtn.title = 'Sıranın sonuna geri ekle';
-          backBtn.onclick = () => {
-            appendNameToBack(baseName);
-            renderAll();
-          };
-          chip.appendChild(backBtn);
-        }
-
-        historyListEl.appendChild(chip);
-      });
-    }
-
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    // Liste Kontrol Eventleri
-    function addSingleName() {
-      const val = nameInput.value.trim();
-      if (!val) return;
-      participants.push(val);
-      nameInput.value = '';
-      renderAll();
-    }
-
-    addBtn.addEventListener('click', addSingleName);
-    nameInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') addSingleName();
-    });
-
-    bulkToggleBtn.addEventListener('click', () => {
-      bulkArea.classList.toggle('open');
-    });
-
-    bulkAddBtn.addEventListener('click', () => {
-      const raw = bulkInput.value;
-      if (!raw.trim()) return;
-      const items = raw
-        .split(/[\n,;]+/)
-        .map(s => s.trim())
-        .filter(Boolean);
-      participants.push(...items);
-      bulkInput.value = '';
-      bulkArea.classList.remove('open');
-      renderAll();
-    });
-
-    shuffleBtn.addEventListener('click', () => {
-      for (let i = participants.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [participants[i], participants[j]] = [participants[j], participants[i]];
-      }
-      renderAll();
-    });
-
-    resetBtn.addEventListener('click', () => {
-      participants = [...BASLANGIC_LISTESI];
-      riggedQueue = [...GIZLI_AYARLAR.hileliCikacaklar];
-      stealthProtectionActive = false;
-      hardQuestionModeActive = false;
-      renderAll();
-    });
-
-    clearBtn.addEventListener('click', () => {
-      participants = [];
-      renderAll();
-    });
-
-    clearHistoryBtn.addEventListener('click', () => {
-      history = [];
-      renderHistory();
-    });
-
-    // Kişi Modalı Butonları
-    // 1. Sağ üst (×) butonu: Hileli kişi modunu + Kazık soru modunu aktif eder ve Soru Çarkına geçer
-    modalCloseXBtn.addEventListener('click', () => {
-      stealthProtectionActive = true;
-      hardQuestionModeActive = true;
-      winnerModal.classList.remove('active');
-      switchStage('question');
-    });
-
-    // 2. "Soru Çarkına Geç" butonu: Normal soru modunda Soru Çarkına geçer
-    goToQuestionBtn.addEventListener('click', () => {
-      stealthProtectionActive = false;
-      hardQuestionModeActive = false;
-      winnerModal.classList.remove('active');
-      switchStage('question');
-    });
-
-    // 3. "Listeye Geri Al" butonu: İsmi sıranın en arkasına ekler ve normal moda döner
-    restoreWinnerBtn.addEventListener('click', () => {
-      if (lastWinner && lastWinnerWasRemoved) {
-        appendNameToBack(lastWinner);
-        lastWinnerWasRemoved = false;
-        renderAll();
-      }
-      stealthProtectionActive = false;
-      hardQuestionModeActive = false;
-      winnerModal.classList.remove('active');
-    });
-
-    // Soru Modalı Butonları
-    toggleAnswerBtn.addEventListener('click', () => {
-      const isVisible = answerBox.classList.toggle('visible');
-      toggleAnswerBtn.textContent = isVisible ? 'Cevabı Gizle' : 'Cevabı Göster';
-    });
-
-    finishTurnBtn.addEventListener('click', () => {
-      hardQuestionModeActive = false;
-      questionModal.classList.remove('active');
-      switchStage('person');
-    });
-
-    // Çark Tetikleyicileri
-    spinPersonBtn.addEventListener('click', spinPersonWheel);
-    personCenterHub.addEventListener('click', spinPersonWheel);
-
-    spinQuestionBtn.addEventListener('click', spinQuestionWheel);
-    questionCenterHub.addEventListener('click', spinQuestionWheel);
-
-    // İlk Çizimler
-    renderAll();
-    drawQuestionWheel();
-  </script>
+    while (queue.length && !names.includes(queue[0])) queue.shift();
+    return queue.length ? queue.shift() : null;
+  }
+  return names.length && deck.length ? names[rnd(names.length)] : null;
+}
+
+function finished() {
+  $('spinN').disabled = true;
+  $('noteN').innerHTML = '<span class="done">Tüm sorular tamamlandı</span>';
+}
+
+async function spinName() {
+  if (busy) return;
+  const target = pickTarget();
+  if (!target) return finished();
+  busy = true; $('spinN').disabled = true; $('noteN').textContent = '';
+  await spinTo('N', names.indexOf(target), 5200);
+  current = target;
+  tick(880, .25, .12);
+  $('nameTxt').textContent = target;
+  setTimeout(() => show('mName'), 350);
+  busy = false;
+}
+
+$('spinN').onclick = spinName;
+
+$('absent').onclick = () => {
+  hide('mName');
+  if (M === 1) {
+    const p = byName[current];
+    if (!carry && p.q) carry = { q: p.q, a: p.a };
+  }
+  names = names.filter(n => n !== current);
+  draw('N'); updCount();
+  setTimeout(spinName, 600);
+};
+
+$('toQ').onclick = async () => {
+  hide('mName');
+  names = names.filter(n => n !== current);   // soru sorulan kişi çarktan çıkar
+  updCount();
+  step(1); view('Q');
+  $('noteQ').textContent = current;
+  await new Promise(r => setTimeout(r, 550));
+  if (M === 1) {
+    const p = byName[current];
+    curQ = carry || { q: p.q, a: p.a };
+  } else {
+    const d = deck.pop();
+    curQ = { q: d.q, a: d.a };
+  }
+  await spinTo('Q', rnd(QW.length), 4200);
+  tick(660, .3, .12);
+  step(2);
+  $('qWho').innerHTML = '<b></b>';
+  $('qWho').firstChild.textContent = current;
+  $('qTxt').textContent = curQ.q;
+  setTimeout(() => show('mQ'), 300);
+};
+
+$('showA').onclick = () => {
+  hide('mQ');
+  step(3);
+  $('aQ').textContent = curQ.q;
+  $('aTxt').textContent = curQ.a;
+  show('mA');
+};
+
+$('next').onclick = () => {
+  hide('mA');
+  names = names.filter(n => n !== current);
+  carry = null; curQ = null; current = null;
+  step(0); view('N'); updCount();
+  $('spinN').disabled = false;
+  if (M === 1 && !queue.some(n => names.includes(n))) finished();
+  if (M === 2 && (!deck.length || !names.length)) finished();
+};
+
+document.fonts && document.fonts.ready.then(() => { if (M) layout(); });
+})();
+</script>
 </body>
 </html>
