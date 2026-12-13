@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kün Ebelik — İnteraktif Soru Çarkı</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Editorial & Clean Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Fraunces', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        paper: '#FAF8F5',
+                        surface: '#FFFFFF',
+                        ink: '#18181B',
+                        muted: '#6B665F',
+                        line: '#E6E1D8',
+                        terracotta: '#C85A32',
+                        sage: '#3D6B59',
+                        ochre: '#C98A2E',
+                        cobalt: '#2B4C7E',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            color-scheme: light;
+        }
+
+        body {
+            background-color: #FAF8F5;
+            color: #18181B;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            overflow-x: hidden;
+            background-image: radial-gradient(rgba(24, 24, 27, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Tactile Editorial Buttons */
+        .btn-tactile {
+            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease, background-color 0.15s ease;
+            box-shadow: 0 3px 0 0 rgba(24, 24, 27, 0.15);
+        }
+        .btn-tactile:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 0 0 rgba(24, 24, 27, 0.18);
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 0 rgba(24, 24, 27, 0.15);
+        }
+        .btn-tactile:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Wheel Frame & Pointer */
+        .wheel-stage {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+
+        .wheel-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 9999px;
+            box-shadow:
+                0 22px 50px -18px rgba(24, 24, 27, 0.22),
+                0 0 0 10px #FFFFFF,
+                0 0 0 11px #E6E1D8;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            filter: drop-shadow(0 5px 8px rgba(24, 24, 27, 0.25));
+            transition: transform 0.06s ease-out;
+            transform-origin: 50% 6px;
+        }
+
+        .wheel-pointer.tick {
+            transform: translateX(-50%) rotate(-15deg);
+        }
+
+        /* Confetti Overlay Canvas */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 80;
+        }
+
+        /* Stage Reveal Animations */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(18px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-reveal {
+            animation: fadeSlideUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulseRing {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.28); }
+            50% { box-shadow: 0 0 0 12px rgba(200, 90, 50, 0); }
+        }
+        .pulse-accent {
+            animation: pulseRing 2.2s infinite;
+        }
+
+        /* Subtle Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6D0C5;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-terracotta/20 selection:text-ink">
+
+    <!-- Full-screen Confetti Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- ==================== 1. LOGIN SCREEN ==================== -->
+    <div id="loginScreen" class="fixed inset-0 z-50 bg-paper flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-md bg-surface border border-line rounded-3xl p-7 sm:p-10 shadow-[0_24px_60px_-20px_rgba(24,24,27,0.14)] animate-reveal">
+            <div class="flex items-center justify-between mb-6">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper border border-line text-xs font-medium text-muted">
+                    <span class="w-2 h-2 rounded-full bg-sage"></span>
+                    <span>Etkileşimli Ders Uygulaması</span>
+                </div>
+                <span class="font-mono text-xs text-muted">2026</span>
+            </div>
+
+            <div class="text-center mb-8">
+                <h1 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-tight">
+                    Kün Ebelik Hoşgeldin
+                </h1>
+                <p class="mt-2.5 text-sm font-medium text-terracotta tracking-wide">
+                    tipders.com.tr katkılarıyla
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="accessCode" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
+                        Giriş Şifresi
+                    </label>
+                    <input
+                        id="accessCode"
+                        type="password"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        placeholder="Şifreyi giriniz..."
+                        class="w-full px-4 py-3.5 rounded-2xl bg-paper border border-line text-ink font-mono text-center text-lg tracking-[0.25em] placeholder:tracking-normal placeholder:font-sans placeholder:text-sm placeholder:text-muted/70 focus:outline-none focus:border-ink focus:bg-white transition-colors"
+                    />
+                    <p id="loginError" class="hidden mt-2 text-xs font-medium text-red-600 text-center">
+                        Girilen şifre hatalı. Lütfen tekrar deneyin.
+                    </p>
+                </div>
+
+                <button
+                    id="loginSubmitBtn"
+                    type="button"
+                    class="btn-tactile w-full py-3.5 px-5 rounded-2xl bg-ink text-white font-semibold text-sm tracking-wide hover:bg-ink/90"
+                >
+                    Uygulamaya Gir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. MAIN APPLICATION ==================== -->
+    <div id="mainApp" class="hidden flex-1 flex flex-col min-h-screen">
+
+        <!-- Top Navigation Bar -->
+        <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-line">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-ink text-paper flex items-center justify-center font-serif font-bold text-base shrink-0">
+                        K
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-serif text-base sm:text-lg font-semibold text-ink truncate leading-tight">
+                            Kün Ebelik
+                        </h2>
+                        <p class="text-[11px] font-medium text-terracotta truncate">
+                            tipders.com.tr katkılarıyla
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-medium text-muted">
+                        <span>Kalan:</span>
+                        <span id="remainingCount" class="font-mono font-semibold text-ink">0</span>
+                    </div>
+
+                    <!-- Sound Toggle -->
+                    <button
+                        id="soundToggleBtn"
+                        type="button"
+                        title="Sesi Aç / Kapat"
+                        class="p-2.5 rounded-xl bg-surface border border-line text-ink hover:bg-paper transition-colors"
+                    >
+                        <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                        </svg>
+                        <svg id="soundOffIcon" class="hidden w-4 h-4 text-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+                        </svg>
+                    </button>
+
+                    <!-- Reset Session -->
+                    <button
+                        id="resetBtn"
+                        type="button"
+                        class="px-3 py-2 rounded-xl bg-surface border border-line text-xs font-semibold text-ink hover:bg-paper transition-colors"
+                    >
+                        Sıfırla
+                    </button>
+
+                    <!-- Exit -->
+                    <button
+                        id="logoutBtn"
+                        type="button"
+                        class="px-3 py-2 rounded-xl bg-surface border border-line text-xs font-semibold text-muted hover:text-ink hover:bg-paper transition-colors"
+                    >
+                        Çıkış
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Step Indicator Bar -->
+        <div class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5">
+            <div class="flex items-center justify-center gap-2 sm:gap-4 text-xs font-semibold">
+                <div id="stepPill1" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ink text-white transition-all">
+                    <span class="font-mono text-[11px]">1</span>
+                    <span>İsim Çarkı</span>
+                </div>
+                <span class="text-line">•</span>
+                <div id="stepPill2" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface border border-line text-muted transition-all">
+                    <span class="font-mono text-[11px]">2</span>
+                    <span>Soru Çarkı</span>
+                </div>
+                <span class="text-line">•</span>
+                <div id="stepPill3" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface border border-line text-muted transition-all">
+                    <span class="font-mono text-[11px]">3</span>
+                    <span>Soru &amp; Cevap</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Step-by-Step Stage -->
+        <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 flex flex-col gap-6">
+
+            <!-- Pending Transfer Notice (shown after someone is marked "Gelmedi") -->
+            <div id="pendingTransferBar" class="hidden bg-ochre/12 border border-ochre/35 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 animate-reveal">
+                <div class="flex items-center gap-3 text-sm text-ink">
+                    <span class="w-2.5 h-2.5 rounded-full bg-ochre shrink-0"></span>
+                    <p id="pendingTransferText" class="font-medium"></p>
+                </div>
+            </div>
+
+            <!-- ==================== STAGE 1: NAME WHEEL ==================== -->
+            <section id="stageNameWheel" class="bg-surface border border-line rounded-3xl p-5 sm:p-8 shadow-sm animate-reveal">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <p class="text-[11px] font-mono uppercase tracking-wider text-muted">1. Adım</p>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-ink">İsim Çarkı</h3>
+                    </div>
+                    <span id="wheel1CountBadge" class="px-3.5 py-1.5 rounded-full bg-paper border border-line font-mono text-xs font-semibold text-ink">
+                        0 İsim
+                    </span>
+                </div>
+
+                <!-- Wheel Canvas -->
+                <div class="wheel-stage my-3">
+                    <div id="pointer1" class="wheel-pointer">
+                        <svg width="36" height="44" viewBox="0 0 36 44" fill="none">
+                            <path d="M18 42L4 12C2.5 8.5 5 4 9 4H27C31 4 33.5 8.5 32 12L18 42Z" fill="#18181B" stroke="#FFFFFF" stroke-width="3"/>
+                            <circle cx="18" cy="14" r="4" fill="#FAF8F5"/>
+                        </svg>
+                    </div>
+                    <canvas id="nameWheelCanvas" class="wheel-canvas"></canvas>
+                </div>
+
+                <!-- Spin Action (when no one selected yet) -->
+                <div id="nameWheelActionArea" class="mt-7 flex flex-col items-center gap-2.5">
+                    <button
+                        id="spinNameBtn"
+                        type="button"
+                        class="btn-tactile w-full sm:w-auto min-w-[240px] px-8 py-4 rounded-2xl bg-ink text-white font-semibold text-base hover:bg-ink/90"
+                    >
+                        İsim Çarkını Çevir
+                    </button>
+                    <p id="nameWheelHint" class="text-xs text-muted text-center">
+                        Çarkı çevirerek sıradaki öğrenciyi belirleyin.
+                    </p>
+                </div>
+
+                <!-- Selected Student Result Card (appears right after Name Wheel stops) -->
+                <div id="selectedStudentCard" class="hidden mt-7 bg-paper border-2 border-ink/15 rounded-3xl p-5 sm:p-6 animate-reveal">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                        <div>
+                            <p class="text-[11px] font-mono uppercase tracking-wider text-terracotta font-semibold">
+                                Seçilen Öğrenci
+                            </p>
+                            <h4 id="selectedNameDisplay" class="font-serif text-2xl sm:text-4xl font-semibold text-ink mt-1">
+                                —
+                            </h4>
+                            <p id="transferNotice" class="hidden mt-1.5 text-xs font-semibold text-ochre">
+                                Önceki gelmeyen öğrencinin sorusu bu kişiye aktarılacak.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 shrink-0">
+                            <button
+                                id="absentBtn"
+                                type="button"
+                                class="btn-tactile px-5 py-3.5 rounded-2xl bg-surface border border-red-200 text-red-700 font-semibold text-sm hover:bg-red-50"
+                            >
+                                Gelmedi
+                            </button>
+                            <button
+                                id="goToQuestionWheelBtn"
+                                type="button"
+                                class="btn-tactile pulse-accent px-7 py-3.5 rounded-2xl bg-terracotta text-white font-semibold text-sm hover:bg-terracotta/90"
+                            >
+                                Soru Çarkını Çevir →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== STAGE 2: COLORFUL QUESTION WHEEL ==================== -->
+            <section id="stageQuestionWheel" class="hidden bg-surface border border-line rounded-3xl p-5 sm:p-8 shadow-sm animate-reveal">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <p class="text-[11px] font-mono uppercase tracking-wider text-terracotta font-semibold">2. Adım</p>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-semibold text-ink">Soru Çarkı</h3>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] font-mono uppercase tracking-wider text-muted">Sıradaki İsim</p>
+                        <p id="stage2StudentName" class="font-serif text-base sm:text-lg font-semibold text-ink">—</p>
+                    </div>
+                </div>
+
+                <!-- Colorful Visual Wheel Canvas -->
+                <div class="wheel-stage my-3">
+                    <div id="pointer2" class="wheel-pointer">
+                        <svg width="36" height="44" viewBox="0 0 36 44" fill="none">
+                            <path d="M18 42L4 12C2.5 8.5 5 4 9 4H27C31 4 33.5 8.5 32 12L18 42Z" fill="#C85A32" stroke="#FFFFFF" stroke-width="3"/>
+                            <circle cx="18" cy="14" r="4" fill="#FFFFFF"/>
+                        </svg>
+                    </div>
+                    <canvas id="questionWheelCanvas" class="wheel-canvas"></canvas>
+                </div>
+
+                <div class="mt-7 flex flex-col items-center gap-2.5">
+                    <button
+                        id="spinQuestionBtn"
+                        type="button"
+                        class="btn-tactile w-full sm:w-auto min-w-[240px] px-8 py-4 rounded-2xl bg-terracotta text-white font-semibold text-base hover:bg-terracotta/90"
+                    >
+                        Soru Çarkını Çevir
+                    </button>
+                    <p id="questionWheelHint" class="text-xs text-muted text-center">
+                        Soru belirleniyor...
+                    </p>
+                </div>
+            </section>
+
+            <!-- ==================== STAGE 3: QUESTION & ANSWER ==================== -->
+            <section id="stageQA" class="hidden bg-surface border border-line rounded-3xl p-6 sm:p-9 shadow-sm animate-reveal">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-line">
+                    <div>
+                        <p class="text-[11px] font-mono uppercase tracking-wider text-terracotta font-semibold">Soru Ekranı</p>
+                        <h3 id="qaStudentName" class="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-0.5">—</h3>
+                    </div>
+                    <span id="qaMetaBadge" class="hidden px-3 py-1 rounded-full bg-paper border border-line font-mono text-xs font-medium text-muted"></span>
+                </div>
+
+                <!-- Question Box -->
+                <div class="mt-6 bg-paper border border-line rounded-2xl p-5 sm:p-7">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-muted mb-2.5">Soru</p>
+                    <p id="qaQuestionText" class="text-base sm:text-lg text-ink leading-relaxed font-medium whitespace-pre-line"></p>
+                </div>
+
+                <!-- Answer Box (Hidden until revealed) -->
+                <div id="qaAnswerContainer" class="hidden mt-5 bg-sage/10 border border-sage/30 rounded-2xl p-5 sm:p-7 animate-reveal">
+                    <div class="flex items-center gap-2 mb-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sage"></span>
+                        <p class="text-[11px] font-mono uppercase tracking-wider text-sage font-semibold">Doğru Cevap</p>
+                    </div>
+                    <p id="qaAnswerText" class="text-base sm:text-lg text-ink leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="mt-7 flex flex-wrap items-center justify-end gap-3">
+                    <button
+                        id="revealAnswerBtn"
+                        type="button"
+                        class="btn-tactile px-7 py-3.5 rounded-2xl bg-sage text-white font-semibold text-sm hover:bg-sage/90"
+                    >
+                        Cevabı Göster
+                    </button>
+                    <button
+                        id="nextTurnBtn"
+                        type="button"
+                        class="btn-tactile px-7 py-3.5 rounded-2xl bg-ink text-white font-semibold text-sm hover:bg-ink/90"
+                    >
+                        Sonraki Tura Geç →
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== STAGE 4: SESSION FINISHED SUMMARY ==================== -->
+            <section id="stageFinished" class="hidden bg-surface border border-line rounded-3xl p-8 sm:p-12 text-center shadow-sm animate-reveal">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-sage/15 text-sage flex items-center justify-center mb-5">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <h3 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">
+                    Oturum Tamamlandı
+                </h3>
+                <p id="finishedSummaryText" class="mt-3 text-sm sm:text-base text-muted max-w-md mx-auto leading-relaxed">
+                    Tüm sorular başarıyla tamamlandı. Katılımınız için teşekkür ederiz.
+                </p>
+                <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                        id="restartFromFinishedBtn"
+                        type="button"
+                        class="btn-tactile px-7 py-3.5 rounded-2xl bg-ink text-white font-semibold text-sm hover:bg-ink/90"
+                    >
+                        Yeni Oturum Başlat
+                    </button>
+                </div>
+            </section>
+
+            <!-- Completed Turns Strip -->
+            <section class="bg-surface border border-line rounded-3xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-muted font-semibold">
+                        Tamamlanan Turlar
+                    </h4>
+                    <span id="historyCount" class="font-mono text-xs text-muted">0</span>
+                </div>
+                <div id="historyList" class="flex flex-wrap gap-2 text-xs text-muted">
+                    <span class="italic">Henüz soru sorulmadı.</span>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== CUSTOM DIALOG MODAL (NO alert/confirm) ==================== -->
+    <div id="dialogModal" class="hidden fixed inset-0 z-[60] bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-surface border border-line rounded-3xl p-6 sm:p-7 shadow-2xl animate-reveal">
+            <h4 id="dialogTitle" class="font-serif text-2xl font-semibold text-ink">Bilgi</h4>
+            <p id="dialogMessage" class="mt-2.5 text-sm text-muted leading-relaxed"></p>
+            <div id="dialogActions" class="mt-6 flex flex-wrap items-center justify-end gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* ============================================================================
+           1. PDF QUESTION BANK (ALL 100 CLINICAL CASE QUESTIONS — DOC-20261213-WA0014)
+        ============================================================================ */
+        const PDF_QUESTIONS = [
+            { no: 1, zorluk: "Kolay", q: "Postpartum serviste ilk bebeğini kucağına alan 23 yaşındaki anne, 'Bebeğim doğdu ama dışarıdaki mikroplara karşı hemen kendi kendine savaşabilir mi, yoksa ilk haftalarda neden bu kadar hassas oluyoruz?' diye soruyor. Ebe olarak yenidoğanın ilk 28 gündeki bağışıklık durumunu nasıl açıklarsınız?", a: "Yenidoğan dönemi (ilk 28 gün), bağışıklık sisteminin henüz tam olgunlaşmadığı ve enfeksiyonlara karşı savunmanın sınırlı olduğu kritik bir evredir; bu nedenle yenidoğanlar mikroorganizmalara karşı savunmasızdır ve erken dönemde ciddi hastalık riski taşırlar." },
+            { no: 2, zorluk: "Kolay", q: "Gebeliğinin son haftasında kontrole gelen bir gebe, 'Karnımdaki bebeğe benden geçen koruyucu maddeler varmış, bunlar hangi yolla geçiyor ve doğumdan sonra bebeğimi ne kadar süre korur?' diye merak ediyor. Ebe olarak bu koruma mekanizmasını nasıl özetlersiniz?", a: "Gebelikte anneden bebeğe plasenta yoluyla IgG antikorları geçer. Bu durum hazır antikor geçişine dayalı pasif bağışıklıktır; etkisi hemen başlar ancak koruyuculuğu kısa sürelidir." },
+            { no: 3, zorluk: "Orta", q: "Aile Sağlığı Merkezinde (ASM) 2. ay aşıları için gelen bir baba, 'Çocuğuma şimdi aşı yapıyorsunuz, bu aşılar vücuduna hazır mikrop öldürücü mü veriyor yoksa vücudu kendisi mi öğreniyor?' diye soruyor. Ebe olarak aktif bağışıklık mantığını nasıl anlatırsınız?", a: "Aşılar vücuda hazır antikor vermez; hastalık yapma özelliği arındırılmış mikrop veya toksinlerle vücudu tanıştırarak bebeğin kendi antikorlarını üretmesini sağlar. Buna aktif bağışıklık denir; etkisi geç başlar ama uzun süreli koruma sağlar." },
+            { no: 4, zorluk: "Kolay", q: "Doğum sonrası 2. günde bebeğini emziren bir anne, anne sütünün sadece karnını doyurmak için mi yoksa hastalıklardan korumak için de mi önemli olduğunu soruyor. Anne sütündeki biyoaktif bileşenler ve öne çıkan antikoru belirterek nasıl yanıt verirsiniz?", a: "Anne sütü immünoglobulinler, laktoferrin ve lizozim gibi biyoaktif bileşenler içerir. Özellikle sekretuar IgA, bebeğin bağırsak ve solunum yolu mukozasını kaplayarak mikroorganizmaların hücrelere tutunmasını önler." },
+            { no: 5, zorluk: "Orta", q: "Doğumhanede normal doğum sonrası 40. dakikada, bebeğin genel durumu iyiyken anne dinlenmek istediğini ve emzirmeye 3-4 saat sonra başlamak istediğini söylüyor. Ebe olarak ilk 1 saat kuralı ve ten tene temas açısından anneye nasıl yaklaşırsınız?", a: "Anne ve bebek uygunsa hemen ten tene temas sağlanmalı ve doğumdan sonraki ilk 1 saat içerisinde emzirmenin başlatılması desteklenmelidir; bu yaklaşım kolostrumun erken dönemde bebeğe ulaşması için kritiktir." },
+            { no: 6, zorluk: "Kolay", q: "İlk gün emzirmesinde memesinden sadece birkaç damla koyu sarı sıvı geldiğini gören bir lohusa, 'Sütüm yetmiyor, bu sarı şey de çok yoğun, bebeğime mama verelim' diyor. Ebe olarak bu durumun fizyolojisini nasıl açıklarsınız?", a: "Doğumdan sonraki ilk günlerde salgılanan kolostrumun miktarının az, renginin sarı ve kıvamının yoğun olmasının tamamen normal olduğu açıklanmalı; bebeğin midesi için bu miktarın yeterli olduğu anlatılarak emzirme desteklenmelidir." },
+            { no: 7, zorluk: "Orta", q: "Ziyarete gelen aile büyüklerinden biri, lohusaya 'İlk gelen sarı süt ağır olur, bebeğin karnını ağrıtır, önce onu sağ lavaboya dök, beyaz süt gelince emzir' tavsiyesinde bulunuyor. Ebe olarak bu yanlış uygulamaya nasıl müdahale edersiniz?", a: "İlk sütün (kolostrum) kesinlikle sağılıp atılmaması gerektiği, tam aksine bebeğin ilk aşısı niteliğinde koruyucu antikorlar içerdiği aileye ve anneye bilimsel ve anlaşılır bir dille açıklanmalıdır." },
+            { no: 8, zorluk: "Orta", q: "32 haftalık doğan ve küvözde takip edilen bebeğinin yanına gelen bir anne, 'Bebeğim şu an memeyi ememiyor, sütümü sağsam bile çöpe gidecek' diyerek sağım yapmayı reddediyor. Prematüre bebekte sağılmış kolostrumun önemini nasıl anlatırsınız?", a: "Ememeyen prematüre bebeklerde annenin sütünü sağması ve yenidoğan ekibinin önerileriyle bebeğe ulaştırılması çok önemlidir. Kolostrum, prematüre bebekte bağırsak mikrobiyotasını destekler ve enteral beslenmeye geçişi kolaylaştırır." },
+            { no: 9, zorluk: "Orta", q: "Yenidoğan yoğun bakımda 1400 gramlık prematüre bir bebeğin bakımında görevlisiniz. Hekim, annenin kendi sütünün (kolostrumun) bebeğe ulaştırılmasının hayati iki hastalıktan korunmada çok değerli olduğunu vurguluyor. Bu iki ciddi tablo hangileridir?", a: "Prematüre bebeklerde kolostrum verilmesi; Sepsis ve Nekrotizan Enterokolit (NEK) gelişme riskinin azaltılmasına önemli katkı sağlar." },
+            { no: 10, zorluk: "Orta", q: "Öğrenci ebenizle konuşurken 'Gebelikte geçen antikorla anne sütünden geçen antikor aynı mı?' diye sorduğunuzda öğrenci ikisinin de IgG olduğunu söylüyor. Bu bilgiyi nasıl düzeltirsiniz?", a: "Yenidoğan IgG antikorlarının büyük bölümünü gebelikte plasenta yoluyla alır; doğum sonrası anne sütüyle sağlanan mukozal korumada ise sekretuar IgA ön plana çıkar (IgM ise mikroorganizmaların tanınmasında rol oynar)." },
+            { no: 11, zorluk: "Kolay", q: "Acil servise akrep sokması şüphesiyle getirilen bir çocuğa akrep serumu uygulanıyor. Klinikte bu durumu gözlemleyen stajyer ebe, bu uygulamanın hangi bağışıklık türüne girdiğini ve etkisinin ne zaman başladığını soruyor. Nasıl yanıtlarsınız?", a: "Akrep serumu ve immünglobulin uygulamaları önceden oluşturulmuş antikorların verilmesiyle gerçekleşen pasif bağışıklıktır; etkisi çok hızlı başlar ancak koruyuculuğu kısa sürelidir." },
+            { no: 12, zorluk: "Kolay", q: "Aşı yaptırmak istemeyen bir ebeveyn, 'Ben kendi çocuğuma dikkat ediyorum, etraftaki diğer çocuklar aşılanıyorsa benim çocuğuma zaten bulaşmaz' diyor. Bağışıklamanın toplumsal boyutunu nasıl açıklarsınız?", a: "Bağışıklama yalnızca bireysel koruma sağlamaz; toplum bağışıklığını güçlendirerek salgınların önlenmesine ve çocuk sağkalımının artırılmasına katkıda bulunur. Aşılanma oranları düşerse toplumda salgınlar yeniden ortaya çıkar." },
+            { no: 13, zorluk: "Orta", q: "Ebelik öğrencilerine yönelik düzenlenen bir seminerde aşının tarihçesi konuşulurken, modern çiçek aşısının 1789'da Jenner tarafından geliştirildiği belirtiliyor. Ancak ilk aşılama uygulamalarının 1500'lü yıllarda nerede başlayıp hangi yol üzerinden Avrupa'ya geçtiği soruluyor. Cevabınız ne olur?", a: "Aşılamaya dair ilk uygulamalar 1500'lü yıllarda Çin ve Hindistan'da başlamış, daha sonra Osmanlı İmparatorluğu üzerinden Avrupa'ya geçiş yapmıştır." },
+            { no: 14, zorluk: "Orta", q: "Doğum sonrası 2. saatte bebeğini emzirmeye çalışan bir anne, bebeğin memeyi sadece ucundan tuttuğunu ve annenin meme ucunda acı oluştuğunu ifade ediyor. Kolostrumun etkili aktarımı için ebe olarak neyi değerlendirmelisiniz?", a: "Bebeğin doğru pozisyonda memeyi kavraması (areolayı içine alacak şekilde) ve etkili emmesi değerlendirilerek anneye uygulamalı emzirme danışmanlığı verilmelidir." },
+            { no: 15, zorluk: "Kolay", q: "15 günlük bir yenidoğanın annesi, bebeğinin çok sık hastalanmasından korktuğu için evdeki herkesi maskeyle dolaştırıyor ama bebeğin rutin aşılarını geciktirmeyi düşünüyor. Yenidoğanda bağışıklamanın ilk aylardaki rolünü nasıl anlatırsınız?", a: "Yenidoğan döneminde bağışıklama, enfeksiyonlara karşı erken koruma sağlayarak özellikle yaşamın ilk aylarında hastalık yükünün, ağır seyretme riskinin ve ölümlerin azaltılmasına temel katkı sağlar." },
+            { no: 16, zorluk: "Orta", q: "Bağışıklığı ağır derecede baskılanmış bir hastanın yakını, hastaya canlı zayıflatılmış bir aşı yapılıp yapılamayacağını soruyor. Canlı aşıların vücuttaki davranışını açıklayarak neden uygulanmadığını belirtiniz.", a: "Canlı zayıflatılmış aşılar vücutta sınırlı şekilde çoğalabilirler. Güçlü bağışıklık oluşturmalarına rağmen, ağır bağışıklık yetmezliği olan kişilerde kontrolsüz çoğalma riski nedeniyle genellikle uygulanmazlar ve gebelikte kontrendikedirler." },
+            { no: 17, zorluk: "Orta", q: "İnaktif (ölü) aşıların canlı aşılara göre en belirgin farkını soran bir öğrenci ebeye, doz sayısı ve bağışıklığı baskılanmış hastalardaki güvenliği açısından nasıl bilgi verirsiniz?", a: "İnaktif aşılar vücutta çoğalamazlar. Canlı aşılara göre bağışıklık oluşturma güçleri daha düşük olduğu için birden fazla doz ve hatırlatma (rapel) dozu gerektirirler; ancak bağışıklığı baskılanmış kişilerde çok daha güvenli bir seçenektirler." },
+            { no: 18, zorluk: "Kolay", q: "Poliklinikte elinizdeki aşı flakonlarını incelerken BCG, KKK, Suçiçeği, Rotavirüs ve OPA aşılarının ortak üretim özelliğinin ne olduğu soruluyor. Bu aşılar hangi temel gruba girer?", a: "Bu beş aşı da canlı zayıflatılmış aşılar grubundadır." },
+            { no: 19, zorluk: "Kolay", q: "Hepatit A, Hepatit B, İPA (İnaktif Polio), Pnömokok ve Meningokok aşılarının ortak yapısal özelliği nedir?", a: "Bu aşıların tamamı vücutta çoğalamayan inaktif (ölü) aşılardır." },
+            { no: 20, zorluk: "Orta", q: "ASM'ye gelen bir baba, 'Bu aşıların içinde ne olduğu belli mi, yurt dışından gelen her şişe kontrol ediliyor mu?' diye endişesini dile getiriyor. Ülkemizdeki aşıların ruhsatlandırma ve kalite kontrol süreçlerini nasıl açıklarsınız?", a: "Ülkemizde kullanılan tüm aşılar DSÖ tarafından kabul görmüş veya EMA, FDA gibi otoritelerce ya da T.C. Sağlık Bakanlığı tarafından ruhsatlandırılmış, İyi Üretim Prosedürleri (GMP) kurallarına uygun üretilen ve her serisi resmi makamlarca test edilen biyolojik ürünlerdir." },
+            { no: 21, zorluk: "Orta", q: "Aşı prospektüsünü okuyan bir anne, 'İçinde şeker (laktoz, sükroz) ve sığır jelatini yazıyor, bunları aşıya neden koyuyorlar?' diye soruyor. Bu bileşenlerin aşıdaki görevini nasıl açıklarsınız?", a: "Şekerler ve jelatin aşılarda stabilizatör olarak görev yapar; amaçları aşının üretimden sonra etkinliğini ve yapısını korumasını sağlamaktır (Bakanlık aşılarında sığır jelatini kullanılır)." },
+            { no: 22, zorluk: "Orta", q: "Aşı karşıtı bir sayfada 'Aşılarda alüminyum var' yazısını okuyan bir ebeveyne, alüminyum tuzlarının aşıdaki amacını ve günlük hayatta nerelerde bulunduğunu nasıl anlatırsınız?", a: "Alüminyum tuzları aşının bağışıklık yanıtını ve etkisini artırmaya yardımcı olan adjuvan maddelerdir. Günlük hayatta içme suyunda, bebek mamalarında ve antiasit ilaçlarda da doğal olarak yer alır." },
+            { no: 23, zorluk: "Orta", q: "Aşı üretiminde virüsleri öldürmek veya toksinleri etkisiz hale getirmek için kullanılan ve doğal olarak meyvelerde ile insan vücudunda da bulunan kalıntı inaktive edici bileşen hangisidir?", a: "Formaldehit, üretim sürecinde virüsleri inaktive etmek için kullanılan ve eser miktarda bulunabilen kalıntı bileşendir." },
+            { no: 24, zorluk: "Orta", q: "Üretim sürecinde bakterilerin neden olduğu kontaminasyonu önlemek amacıyla aşılarda bulunabilen kalıntı antibiyotiklere örnek olarak hangi üç antibiyotik verilebilir?", a: "Neomisin, Kanamisin ve Streptomisin aşılarda bulunabilen kalıntı antibiyotiklerdir (Penisilin gibi yüksek alerji riski taşıyan antibiyotikler kullanılmaz)." },
+            { no: 25, zorluk: "Kolay", q: "Ebelik 3. sınıf öğrencilerine yönelik sözlü sınavda, 'Ülkemizde çocukluk dönemi ulusal aşı takviminde toplam kaç hastalığa karşı rutin aşılama yapılmaktadır?' diye soruluyor. Cevabınız nedir?", a: "Toplam 13 hastalığa karşı rutin aşı uygulaması yapılmaktadır (Difteri, boğmaca, tetanos, çocuk felci, hepatit B, hepatit A, Hib, tüberküloz, kızamık, kabakulak, kızamıkçık, suçiçeği ve pnömokok)." },
+            { no: 26, zorluk: "Kolay", q: "Doğum servisinde dünyaya gelen sağlıklı bir bebeğe, taburcu olmadan önce yapılması gereken ilk rutin aşı hangisidir ve ideal olarak ilk kaç saat içinde uygulanmalıdır?", a: "Hepatit B (Hep-B) 1. dozu uygulanmalıdır. İlk 72 saat içinde, ideal olarak ilk 24 saat içinde yapılmalıdır." },
+            { no: 27, zorluk: "Orta", q: "Güncel 2026 Ulusal Çocukluk Dönemi Aşılama Takvimi'ni inceleyen bir öğrenci ebe, 'Doğumda tekli Hep-B yapıldı, peki bebek 2., 4. ve 6. aylarda Hepatit B aşısını nasıl alıyor?' diye soruyor. Nasıl açıklarsınız?", a: "Güncel takvimde 2., 4. ve 6. aylarda uygulanan Altılı Karma Aşı (DaBT-İPA-Hib-HepB) bileşeni içinde Hepatit B aşısı da yer almaktadır." },
+            { no: 28, zorluk: "Orta", q: "2. ayını (60 gününü) tamamlayan sağlıklı bir bebek kontrol ve aşı için ASM'ye getiriliyor. Takvime göre bu ziyarette bebeğe hangi üç aşı uygulanmalıdır?", a: "2. ayın sonunda BCG (1. doz), KPA (1. doz) ve DaBT-İPA-Hib-HepB (1. doz) uygulanmalıdır." },
+            { no: 29, zorluk: "Kolay", q: "4. ayının sonunda kliniğe getirilen sağlıklı bir bebeğe 2026 aşı takvimine göre hangi iki aşının ikinci dozları uygulanır?", a: "KPA (2. doz) ve DaBT-İPA-Hib-HepB (2. doz) uygulanır." },
+            { no: 30, zorluk: "Orta", q: "6. ay kontrolüne getirilen bir bebeğin annesi, 'Bugün hem bacağından iğne hem de ağzından damla mı yapılacak?' diye soruyor. 6. ay sonunda yapılan aşıları ve uygulama yollarını doğrulayınız.", a: "Evet; 6. ayın sonunda bacak kasına (IM) DaBT-İPA-Hib-HepB (3. doz) ve ağızdan damla yoluyla (PO) OPA (1. doz) uygulanır." },
+            { no: 31, zorluk: "Orta", q: "9. ayını dolduran bir bebeğin annesi aşı kartına bakarak '1 yaşına kadar başka aşımız yok sanıyordum, 9. ayda neden çağrıldık?' diye soruyor. 9. aydaki uygulamanın adını açıklayınız.", a: "Takvimde 9. ayın sonunda KKK (Kızamık-Kızamıkçık-Kabakulak) Ek Dozu yer almaktadır." },
+            { no: 32, zorluk: "Orta", q: "1 Eylül 2026 tarihinde güncellenen Ulusal Çocukluk Dönemi Aşılama Takvimi'nde Suçiçeği aşısı ile ilgili en önemli değişiklik nedir? Hangi aylarda uygulanmaktadır?", a: "Güncellenen takvim kapsamında Suçiçeği aşısı artık tek doz değil; 12. ayın sonunda 1. doz ve 48. ayda 2. doz olmak üzere toplam 2 doz uygulanmaktadır." },
+            { no: 33, zorluk: "Orta", q: "18. ayını tamamlayan bir çocuk ASM'ye getiriliyor. Aşı kartında önceki tüm dozlar tamdır. Bu ziyarette hangi aşıların hangi dozları yapılmalıdır?", a: "18. ayın sonunda DaBT-İPA-Hib-HepB (Rapel), OPA (2. doz) ve Hepatit A (1. doz) uygulanır." },
+            { no: 34, zorluk: "Kolay", q: "24. ayını (2 yaşını) tamamlayan bir çocuğa rutin takvime göre sadece tek bir aşı yapılmaktadır. Bu aşı hangisidir ve kaçıncı dozudur?", a: "Hepatit A (Hep-A) aşısının 2. dozu uygulanır." },
+            { no: 35, zorluk: "Orta", q: "48. ayını (4 yaşını) dolduran bir çocuğun annesi, 'Okul öncesi dönemde 4 yaşta hangi aşılar yapılıyor?' diye soruyor. 2026 takvimine göre 48. ayda yapılan üç aşıyı sayınız.", a: "48. ayda Suçiçeği (2. doz), KKK (2. doz) ve DaBT-İPA (Rapel) aşıları uygulanır." },
+            { no: 36, zorluk: "Kolay", q: "13 yaşına (8. sınıfa) gelen bir öğrencinin okul aşılaması kapsamında yapılan pekiştirme aşısı hangisidir?", a: "Td (Erişkin tipi Tetanos-Difteri) aşısının pekiştirme (rapel) dozu uygulanır." },
+            { no: 37, zorluk: "Orta", q: "Gebe izlem polikliniğinde takip ettiğiniz 24 haftalık bir gebeye, sağlıklı erişkinlerden farklı olarak gebelik döneminde özellikle önerilen aşılar nelerdir? (Takvim posterindeki erişkin tablosuna göre yanıtlayınız).", a: "Gebelere Tdab (Erişkin Tetanos, difteri, asellüler boğmaca), Td (Erişkin Tetanos difteri) ve Grip aşıları önerilmektedir." },
+            { no: 38, zorluk: "Orta", q: "Hepatit B aşısının hangi hastalıklara karşı koruma sağladığını soran bir anneye, aşının sadece geçici sarılığı değil hangi uzun vadeli karaciğer komplikasyonlarını önlediğini açıklarsınız?", a: "Hepatit B aşısı, HBV'ye bağlı akut enfeksiyonun yanı sıra kronik taşıyıcılığı, sirozu ve karaciğer kanserini önlemek amacıyla uygulanır." },
+            { no: 39, zorluk: "Orta", q: "BCG (Verem) aşısı yapılacak bir bebeğin annesi, 'Bu aşı çocuğumu tüberkülozun en çok hangi ağır türlerinden koruyacak?' diye soruyor. Ebe olarak BCG'nin çocukluk çağındaki temel koruyucu hedefini nasıl açıklarsınız?", a: "BCG aşısı özellikle çocukluk çağında görülebilen ağır ve yaygın tüberküloz formları olan tüberküloz menenjit ve miliyer tüberküloza karşı koruma sağlamak amacıyla uygulanır." },
+            { no: 40, zorluk: "Orta", q: "Stajyer bir öğrenci ebe, 2 aylık bir bebeğe BCG aşısını kas içi (IM) yoldan uyluğa uygulamaya hazırlanıyor. Bu girişimi neden ve nasıl durdurursunuz?", a: "BCG aşısı kesinlikle kas içi veya cilt altı uygulanmaz; genellikle sol omuz/deltoid bölgesine cilt içi (intradermal - İD) olarak uygulanmalıdır." },
+            { no: 41, zorluk: "Orta", q: "Ailesinde doğuştan ağır immün yetmezlik öyküsü bulunan ve tetkikleri devam eden 2 aylık bir bebeğe rutin BCG aşısı yapılabilir mi? Neden?", a: "Hayır, yapılamaz. BCG canlı zayıflatılmış bakteriyel bir aşı olduğu için konjenital veya edinsel ağır immün yetmezlik durumlarında kesin kontrendikedir." },
+            { no: 42, zorluk: "Orta", q: "2. ay kontrolünde KPA (Konjuge Pnömokok Aşısı) yapılacak bir bebeğin annesine, bu aşının bebeği hangi ciddi hastalıklardan koruduğunu nasıl anlatırsınız?", a: "KPA; Streptococcus pneumoniae bakterisine bağlı invaziv hastalıkları (menenjit, bakteriyemi/sepsis), pnömoniyi (zatürre) ve akut otitis mediayı (orta kulak iltihabı) önlemek için uygulanır." },
+            { no: 43, zorluk: "Orta", q: "Kronik kalp hastalığı tanısı alan bir bebekte, normal çocukluk çağı KPA şemasından (2., 4. ve 12. aylar) farklı olarak hangi ayda ek bir primer doz uygulanabilir?", a: "Yüksek risk grubundaki bebeklerde 6. ayda ek bir primer doz uygulanarak 3+1 şeması tercih edilebilir." },
+            { no: 44, zorluk: "Orta", q: "Altılı Karma Aşı (DaBT-İPA-Hib-HepB) tek enjeksiyonla bebeği kaç farklı enfeksiyon etkenine karşı korur? Bunları sayınız.", a: "Tek enjeksiyonla 6 hastalığa karşı koruma sağlar: Difteri, boğmaca, tetanos, çocuk felci (polio), Haemophilus influenzae tip b (Hib) ve Hepatit B." },
+            { no: 45, zorluk: "Orta", q: "6 aylık bir bebek OPA (Oral Polio Aşısı) için getiriliyor ancak annesi bebeğin sabahtan beri şiddetli kusma ve sulu ishalinin olduğunu söylüyor. Bu durumda OPA uygulanmalı mıdır?", a: "Hayır; kusma ve şiddetli ishal gibi akut gastrointestinal durumlarda oral aşının emilimi bozulacağından ve tablonun değerlendirilmesi gerektiğinden OPA geçici olarak ertelenmelidir." },
+            { no: 46, zorluk: "Orta", q: "OPA aşısının ağza damlatılarak uygulanmasının, enjeksiyonla yapılan İPA'ya (İnaktif Polio) göre toplum sağlığı açısından sağladığı en önemli ek avantaj nedir?", a: "OPA, bağırsakta mukozal bağışıklık oluşturarak vahşi/dolaşımdaki virüsün dışkı yoluyla topluma yayılımını sınırlama avantajı sağlar." },
+            { no: 47, zorluk: "Orta", q: "55 aylık (yaklaşık 4,5 yaşında) bir çocuk kliniğe getiriliyor ve aşı kayıtlarında suçiçeği aşısının ikinci dozunun eksik olduğu görülüyor. Bu çocuğa yakalama dozu uygulanabilir mi? Yaş sınırı nedir?", a: "Evet, uygulanabilir. Güncel takvime göre 48. ayda 2. dozu kaçıran 49-72. aydaki eksik dozlu çocuklara suçiçeği yakalama dozu uygulanır." },
+            { no: 48, zorluk: "Orta", q: "Gebelik öncesi danışmanlık için başvuran ve kızamıkçık bağışıklığı olmayan bir kadına KKK aşısı yapılmasının, gelecekteki bebeği açısından önleyeceği en kritik doğumsal sendrom nedir?", a: "Gebelikte geçirilen kızamıkçık enfeksiyonuna bağlı gelişebilen ve bebekte ağır anomalilere yol açan Konjenital Rubella Sendromu (KRS) önlenmiş olur." },
+            { no: 49, zorluk: "Orta", q: "Kreşe başlayacak bir çocuğun annesi Hepatit A'nın nasıl bulaştığını ve neden aşı yapılması gerektiğini soruyor. Hepatit A'nın bulaş yolunu ve özellikle kimlerde ağır seyrettiğini açıklayınız.", a: "Hepatit A virüsü fekal-oral yolla (kirli su, gıda ve temasla) bulaşır. Özellikle kronik karaciğer hastalığı olanlarda fulminan hepatit ve karaciğer yetmezliği riskini önlemek için aşılanması çok önemlidir." },
+            { no: 50, zorluk: "Orta", q: "Poliklinikte gördüğünüz bir çocukta sarılık, koyu renkli idrar, açık renkli dışkı, sağ taraf ağırlıklı karın ağrısı ve iştahsızlık bulguları var. Bu tablo sunumdaki hangi enfeksiyonun belirtileriyle örtüşmektedir?", a: "Bu bulgular Akut Hepatit (Hepatit A) belirti ve bulguları ile örtüşmektedir." },
+            { no: 51, zorluk: "Kolay", q: "Çocuğuna 48. ayda DaBT-İPA rapeli ve 13. yaşta Td rapeli yapılacağını öğrenen bir veli, 'Bebekken bu aşıları zaten olmuştu, neden büyüyünce tekrar yapılıyor?' diye soruyor. Rapel (pekiştirme) dozunun mantığını açıklayınız.", a: "Zamanla azalan antikor düzeylerini yeniden yükselterek difteri, tetanos, boğmaca ve çocuk felcine karşı uzun süreli koruyuculuğu sürdürmek amacıyla pekiştirme dozları uygulanır." },
+            { no: 52, zorluk: "Orta", q: "2 aylık bebeğine özel aşı olan Rotavirüs aşısını yaptırmak isteyen bir anne, 'Bebeğim zaten çok ağlıyor, bu aşı da bacağından iğneyle mi yapılacak?' diye endişeleniyor. Uygulama şeklini ve temel amacını anlatınız.", a: "Rotavirüs aşısı enjeksiyonla değil, bebeğin ağzına damlatılarak uygulanır ve bağırsaklarda yerel bağışıklık oluşturur. Bebeği ağır sulu ishal, fışkırır tarzda kusma ve hayati tehlike yaratan dehidratasyondan (sıvı kaybından) korur." },
+            { no: 53, zorluk: "Orta", q: "3,5 aylık (15 haftalık) bir bebeğin annesi, rotavirüs aşısının 1. dozunu yeni yaptırmak istiyor. Bu bebeğe rotavirüs aşısına başlanabilir mi? Neden?", a: "Hayır, başlanamaz. Rotavirüs aşılamasına doğumdan sonraki ilk 6-12 haftada başlanmalı ve ilk doza başlama yaşı 3 ayı (15 haftayı) geçmemelidir." },
+            { no: 54, zorluk: "Orta", q: "Özel aşılar hakkında bilgi almak isteyen bir anneye Meningokok hastalığının etkenini ve vücutta hangi ağır klinik tabloyla kendini gösterebileceğini nasıl açıklarsınız?", a: "Meningokok enfeksiyonlarına Neisseria meningitidis bakterisi yol açar. Ağır meningokoksemi tablosunda hızla ilerleyen yaygın purpurik döküntüler ve hayati risk oluşturan menenjit/sepsis görülebilir." },
+            { no: 55, zorluk: "Orta", q: "Yenidoğan/bebeklik döneminde özel olarak Meningokok aşısı planlanan bir bebekte, aşı hangi aylarda ve hangi anatomik bölgeye uygulanır?", a: "Bebeklerde 2. ve 6. aylarda primer dozlar, 12. ayda ise rapel dozu olmak üzere uyluğun ön-dış yüzündeki vastus lateralis kasına uygulanır." },
+            { no: 56, zorluk: "Orta", q: "Kasım ayında doğan 20 günlük bir yenidoğanın annesi, 'Kış geldi, bebeğime grip (influenza) aşısı yaptıralım mı?' diye soruyor. Ebe olarak yaş sınırını ve bebeği gripten nasıl koruyabileceğini açıklayınız.", a: "İnfluenza aşısı 6 aydan küçük bebeklere ve yenidoğanlara (0-28 gün) uygulanmaz; bebeğin en az 6 aylık olması şarttır. 6 ay altındaki bebekleri korumak için ev temaslılarının ve bakıcılarının grip aşısı olması önerilir." },
+            { no: 57, zorluk: "Orta", q: "8 aylık doğuştan kalp hastalığı olan bir bebeğin ailesi, grip aşısının bebekleri için gerekli olup olmadığını soruyor. Endikasyon durumunu değerlendiriniz.", a: "Bebek 6 ayını doldurmuştur ve doğuştan kalp hastalığı bulunması nedeniyle mevsimsel gripten ağır etkilenebilecek öncelikli risk grubundadır; grip aşısı kesinlikle yapılmalıdır." },
+            { no: 58, zorluk: "Orta", q: "2 yaşındaki bir çocuğa grip aşısı planlanırken anamnezde çocuğun geçmişte Guillain-Barré sendromu geçirdiği öğreniliyor. Bu durumda grip aşısı uygulanmalı mıdır?", a: "Hayır; Guillain-Barré sendromu geçmişi, influenza (grip) aşısı için kontrendikasyonlar arasında yer almaktadır." },
+            { no: 59, zorluk: "Kolay", q: "Pediatrik hastalarda intramüsküler (IM) enjeksiyon bölgelerini gösteren bir eğitim afişinde, hangi bölgenin üzerinde kırmızı ünlem işaretiyle 'Pediatrik hastalarda zorunlu kalmadıkça önerilmemektedir' uyarısı yer alır?", a: "Dorsogluteal bölge (kalça üst-dış kadranı), siyatik sinir ve gluteal arter yakınlığı nedeniyle çocuklarda önerilmez." },
+            { no: 60, zorluk: "Orta", q: "15 günlük bir yenidoğana IM enjeksiyon yapacaksınız. Yaşa ve bölgelere göre ilaç miktarı tablosuna göre, yenidoğanda vastus lateralis kasına tek seferde uygulanabilecek maksimum ilaç miktarı ne kadardır?", a: "Yenidoğan (0-28 gün) grubunda vastus lateralis kasına tek seferde en fazla 0,5 ml ilaç uygulanabilir." },
+            { no: 61, zorluk: "Orta", q: "18 aylık (oyun çocukluğu dönemi: 1-3 yaş) bir çocuğa aynı anda hem bacağından hem kolundan enjeksiyon yapılması gerekiyor. Bu yaş grubunda Deltoid kasının kullanım kuralı ve maksimum hacim sınırı nedir?", a: "1-3 yaş grubunda deltoid kası yalnızca birden fazla enjeksiyon sırasında vastus lateralise ek olarak kullanılır ve maksimum ilaç miktarı 0,5 - 1 ml'dir." },
+            { no: 62, zorluk: "Orta", q: "7 yaşındaki (okul çocukluğu dönemi: 3-10 yaş) ve 28 kg ağırlığındaki bir çocuğa deltoid kasından aşı yapılacaktır. Kullanılacak iğne uzunluğu kaç mm olmalıdır?", a: "3-10 yaş grubunda 60 kg'ın altındaki çocuklar için deltoid bölgesinde 16 mm iğne uzunluğu kullanılır (vastus lateralis için ise <60 kg'da 25 mm kullanılır)." },
+            { no: 63, zorluk: "Kolay", q: "IM enjeksiyon hazırlığı sırasında flakondan ilacı enjektöre çektikten sonra, aynı iğne ucuyla bebeğe enjeksiyon yapmak isteyen stajyere hangi kuralı hatırlatırsınız?", a: "İğne uçları ilaç hazırlama işleminden sonra mutlaka değiştirilmelidir. Pediatrik hastalarda daima 22-25 gauge iğne ucu kullanılmalıdır." },
+            { no: 64, zorluk: "Kolay", q: "Pediatrik bir hastaya vastus lateralis kasına IM enjeksiyon yaparken iğneyi cilde hangi açıyla batırmalısınız ve işlem sonrası hastayı alerjik reaksiyon açısından en az kaç dakika gözlemlemelisiniz?", a: "IM enjeksiyon cilde 90 derecelik açı ile yapılmalı ve hasta anafilaksi/alerjik reaksiyon riskine karşı işlem sonrası en az 15 dakika klinikte gözlenmelidir." },
+            { no: 65, zorluk: "Orta", q: "CDC rehberlerine göre pediatrik hastalarda vastus lateralis ve deltoid kaslarına IM enjeksiyon yaparken neden aspirasyon (pistonu geri çekme) yapılmasına gerek yoktur?", a: "Çünkü vastus lateralis ve deltoid kasları büyük kan damarlarına uzaktır ve aspirasyon işlemi gereksiz yere prosedürel ağrıyı artırır. Aspirasyon yalnızca erişkinlerde gluteal arter yakınlığı nedeniyle dorsogluteal bölgede yapılır." },
+            { no: 66, zorluk: "Kolay", q: "4 aylık bir bebek aşı için getiriliyor ancak muayenede 39 derece ateşi ve orta-ağır şiddette akut enfeksiyonu olduğu saptanıyor. Bu durumda aşıları kalıcı olarak iptal mi edilir, yoksa ne yapılır?", a: "Orta-ağır akut hastalık durumunda aşılar kalıcı olarak iptal edilmez; hastalık tablosu düzelene kadar geçici olarak ertelenir." },
+            { no: 67, zorluk: "Orta", q: "Kızamık geçiren bir hasta ile aynı evde bulunan ve aşısız olduğu bilinen 14 aylık sağlıklı bir çocuğa, temastan sonraki ilk kaç saat içinde KKK aşısı yapılırsa koruyucu profilaksi sağlanabilir?", a: "Kızamık teması sonrasında uygun adaylara ilk 72 saat içinde KKK aşısı uygulanarak temas sonrası erken profilaksi sağlanabilir." },
+            { no: 68, zorluk: "Orta", q: "Aşıların kontaminasyonunu önlemek amacıyla kullanılan ve bazı balık türlerinde de doğal olarak bulunabilen koruyucu madde hangisidir?", a: "Tiyomersal, aşılarda kontaminasyonu önlemek için kullanılan koruyucu bileşendir." },
+            { no: 69, zorluk: "Orta", q: "Kontrolsüz infantil spazm veya ilerleyici ensefalopati gibi stabil olmayan nörolojik bozukluğu olan bir bebekte, Altılı Karma Aşı'nın hangi bileşeni açısından dikkatli değerlendirme ve erteleme gerekir?", a: "Boğmaca bileşeni açısından nörolojik tablo stabilize olana dek dikkatli değerlendirme ve erteleme gerekir." },
+            { no: 70, zorluk: "Kolay", q: "Suçiçeği ve KKK aşılarının standart uygulama yolu nedir? (Prospektüse göre IM uygulanabilse de öncelikli belirtilen yol hangisidir?)", a: "Her iki canlı viral aşı da cilt altı (subkutan - SC) (veya ürün prospektüsüne göre kas içi - IM) olarak uygulanır." },
+            { no: 71, zorluk: "Orta", q: "34 haftalık doğan prematüre bir bebeğin annesi, bebeğinin zamanında doğan bebeklere göre neden daha kolay enfeksiyon kaptığını soruyor. Prematüre ve term bebek arasındaki bağışıklık farklarını açıklayınız.", a: "Prematüre bebeklerde bağışıklık sistemi henüz tam olgunlaşmamıştır; doğal ve kazanılmış bağışıklık hücreleri daha az gelişmiştir, antikor düzeyleri düşüktür ve deri ile mukoza bariyerleri tam gelişmediği için mikroorganizmaların vücuda girişi kolaydır." },
+            { no: 72, zorluk: "Orta", q: "Prematüre bir bebeğin anne babası, 'Bebeğimiz erken doğduğu için hep böyle savunmasız mı kalacak, bağışıklığı ne zaman term bebeklere yetişir?' diye endişeleniyor. Nasıl bilgilendirirsiniz?", a: "Yaşamın ilk yılında bebeğin bağışıklık sistemi hızla gelişir ve prematüre bebeklerle term bebekler arasındaki bağışıklık farkı zamanla azalır; bu süreçte aşıların zamanında yapılması ve anne sütü çok önemlidir." },
+            { no: 73, zorluk: "Kolay", q: "32 gebelik haftasında doğan bir prematüre bebeğin annesi, 2. ay aşıları için 'Bebeğim 2 ay erken doğdu, aşılarını 4 aylık olunca mı yaptıracağız?' diye soruyor. Kronolojik yaş ve düzeltilmiş yaş kuralını açıklayınız.", a: "Prematüre bebeklerde aşılar düzeltilmiş yaşa göre değil, doğduğu günden itibaren geçen süre olan kronolojik yaşa göre uygulanır. Prematüre doğum tek başına aşıların ertelenmesi için bir neden değildir." },
+            { no: 74, zorluk: "Kolay", q: "Düşük doğum ağırlıklı bir prematüre bebeğin babası, 'Bebeğim çok zayıf, aşıların dozunu yarım yapsanız daha güvenli olmaz mı?' diye soruyor. Ebe olarak doz kuralını nasıl açıklarsınız?", a: "Prematüre bebeklerde aşı dozları kesinlikle azaltılmaz; bağışıklık yanıtının yeterli oluşabilmesi için önerilen tam dozda uygulanır." },
+            { no: 75, zorluk: "Orta", q: "Yenidoğan yoğun bakımda izlenen 29 haftalık çok küçük bir prematüre bebeğe ilk doz aşıları uygulandıktan sonra hemşire ve ebe ekibi bebeği monitöre bağlı olarak yakından izliyor. Aşı sonrası hangi iki spesifik bulgu açısından izlem gereklidir?", a: "Çok küçük prematürelerde aşı uygulaması sonrasında apne (solunum durması) ve bradikardi (kalp hızının yavaşlaması) gelişebileceğinden yakın izlem gerekir." },
+            { no: 76, zorluk: "Orta", q: "Sağlık sorunları nedeniyle 2. ay aşıları 3,5. aya kadar gecikmiş olan bir prematüre bebeğin ailesi, 'Süreyi kaçırdık, aşı serisine en baştan mı başlayacağız?' diye endişeleniyor. Nasıl yanıt verirsiniz?", a: "Aşı serileri gecikse bile genellikle baştan başlatılmaz; kalınan yerden takvime uygun aralıklarla devam edilerek eksik dozlar tamamlanır." },
+            { no: 77, zorluk: "Orta", q: "Annesi HBsAg negatif olan, 33 haftalık ve 1850 gram ağırlığında doğan bir prematüre bebekte ilk doz Hepatit B aşısı doğumda hemen yapılmak zorunda mıdır, yoksa nasıl bir planlama yapılır?", a: "Anne HBsAg negatif ve bebeğin doğum ağırlığı 2000 gramın altındaysa, düşük doğum ağırlığında antikor yanıtı zayıf olabileceğinden ilk doz Hepatit B aşısı bebeğin 1 aylık olmasına veya taburculuğuna ertelenebilir." },
+            { no: 78, zorluk: "Orta", q: "Annesi HBsAg pozitif olan ve 1600 gram ağırlığında doğan bir prematüre bebekte, ağırlığı 2000 gramın altında olduğu için Hepatit B aşısını 1. aya erteleyebilir miyiz? Doğru yaklaşım nedir?", a: "Hayır, kesinlikle ertelenmez! Anne HBsAg pozitifse bebeğin doğum haftasına ve ağırlığına bakılmaksızın doğumdan sonraki ilk 12 saat içinde hem Hepatit B aşısı hem de Hepatit B immünglobulini (HBIG) birlikte uygulanmalıdır." },
+            { no: 79, zorluk: "Orta", q: "Acil doğumla hastaneye başvuran ve gebelik takibi olmayan bir annenin HBsAg testi sonucu henüz çıkmadan bebek doğmuştur. Bebeğin Hepatit B profilaksisi için nasıl karar verilir?", a: "Annenin HBsAg durumu bilinmiyorsa pozitif kabul edilerek gecikmeden ilk 12 saat içinde gerekli koruyucu uygulamalar (aşı ve HBIG) değerlendirilip uygulanır." },
+            { no: 80, zorluk: "Orta", q: "35 gebelik haftasında, 2300 gram ağırlığında doğan bir prematüre bebeğe BCG aşısı ne zaman uygulanır? Özel bir yaş/kilo şartı beklenir mi?", a: "34 hafta ve üzerinde (≥ 34 hafta) doğan prematüre bebeklerde BCG aşısı term bebekler gibi kronolojik yaşa göre (2. ayın sonunda) uygulanır." },
+            { no: 81, zorluk: "Orta", q: "31 gebelik haftasında doğan bir prematüre bebeğe BCG aşısı yapılabilmesi için 2026 önerilerine göre hangi üç koşulun aynı anda sağlanması gerekir?", a: "34 haftanın altında doğan prematürelerde; 1) Postkonsepsiyonel yaşın ≥ 34 hafta olması, 2) En az 2 ay kronolojik yaşın dolması ve 3) Ağırlığın ≥ 2000 gram olması koşulları birlikte aranır." },
+            { no: 82, zorluk: "Orta", q: "32 gebelik haftasında doğan bir prematüre bebeğe Rotavirüs aşısı uygulanırken hangi yaş esas alınır ve serinin en geç kaçıncı aydan önce tamamlanması gerekir?", a: "Prematüre bebeklerde rotavirüs aşısı için kronolojik yaş esas alınır; 6. haftadan itibaren başlanır, ilk doz 15. haftadan önce yapılır ve tüm aşı serisi 8. aydan önce tamamlanır." },
+            { no: 83, zorluk: "Orta", q: "Kış mevsiminde taburcu edilecek olan 30 haftalık bir prematüre bebeğin ailesine RSV (Respiratuvar Sinsityal Virüs) hastalığının neden bu kadar tehlikeli olduğunu ve bebeği nasıl koruyabileceklerini anlatınız.", a: "RSV özellikle prematürelerde ağır alt solunum yolu enfeksiyonlarına ve bronşiolite yol açar. Korunmak için gebelikte uygun zamanda maternal RSV aşısı, bebeğe uygulanan uzun etkili monoklonal antikorlar, sıkı el hijyeni ve hasta kişilerle temastan kaçınma yöntemleri uygulanır." },
+            { no: 84, zorluk: "Orta", q: "Yenidoğan servisinde taburculuk planı yapılan iki prematüre bebekten biri 31 haftalık, diğeri 35 haftalık doğmuştur. RSV korunması açısından hangi grup özellikle özel değerlendirme gerektirir?", a: "Her prematüreye aynı uygulama yapılmaz; doğum haftası, annenin aşılanma durumu ve risk faktörleri değerlendirilir. Özellikle 32 haftanın altında doğan bebekler RSV açısından özel değerlendirilmesi gereken gruptadır." },
+            { no: 85, zorluk: "Kolay", q: "Yenidoğan servisinden taburcu olacak bir ailenin evinde sigara içen bireyler olduğu öğreniliyor. Taburculuk sonrası bebeğin bağışıklığını korumak için aileye verilecek temel eğitim maddeleri nelerdir?", a: "Ev ortamında kesinlikle sigara içilmemesi, bebeğe dokunmadan önce ellerin yıkanması, hasta kişilerin ziyarete gelmemesi, kalabalık ortamlardan kaçınılması, anne sütüyle beslenmenin sürdürülmesi ve aşı randevularının aksatılmaması gerektiği öğretilmelidir." },
+            { no: 86, zorluk: "Kolay", q: "Ebe olarak taburculuk eğitimi verdiğiniz bir anneye, bebeğinde enfeksiyon geliştiğini gösteren ve hemen hastaneye başvurmasını gerektiren vücut sıcaklığı değişimleri nelerdir?", a: "Sadece yüksek ateş değil, yenidoğanlarda enfeksiyonun önemli bir bulgusu olan vücut sıcaklığında düşme (hipotermi) de acil değerlendirme gerektirir." },
+            { no: 87, zorluk: "Kolay", q: "Taburculuk eğitiminin kalıcı olması ve ailenin evde paniğe kapılmaması için ebelik açısından hangi iki uygulama yöntemini kullanmalısınız?", a: "Aileye mutlaka yazılı taburculuk planı verilmeli ve bebeğin bakımına yönelik uygulamalar (el yıkama, ateş ölçümü vb.) gösterilerek öğretilmelidir." },
+            { no: 88, zorluk: "Orta", q: "Yenidoğan servisinde çalışan bir ebenin sadece ilaç ve aşı uygulamakla kalmayıp, bebeğin bağışıklığının korunmasındaki bütüncül rolünü dört maddeyle özetleyiniz.", a: "Vital bulguları ve genel durumu takip ederek enfeksiyon belirtilerini erken fark etmek, el hijyeni ve aseptik bakım kurallarına uymak, anne sütü ve emzirmeyi desteklemek, aileyi eğitip aşı/RSV takibini sağlamak." },
+            { no: 89, zorluk: "Kolay", q: "ASM'de aşı yaptırmak istemeyen bir ebeveynle karşılaştığınızda, toplumda sık görülen aşı reddi nedenlerinden dört tanesini hatırlayarak anneyi yargılamadan dinliyorsunuz. Bu nedenler neler olabilir?", a: "Yan etkilerden korkma, aşı içeriklerinin zararlı olduğuna inanma, otizm iddiaları, sosyal medyadaki yanlış bilgiler, sağlık çalışanlarına güvensizlik veya dini/kültürel inançlar." },
+            { no: 90, zorluk: "Orta", q: "Aşılar hakkında bilimsel bilgileri dinlemesine ve yan etkilerin nadir olduğunu bilmesine rağmen kişisel inançları nedeniyle aşıyı reddeden ebeveyn ile, aşıların önemini hiç bilmediği için yaptırmayan ebeveyn arasındaki kavramsal fark nedir?", a: "İlk durum bilinçli aşı reddi, bilgi eksikliği ve yanlış inanışlar nedeniyle yaptırılmaması ise bilinçsiz aşı reddi olarak tanımlanır (bunlar açıklayıcı kavramlardır, resmi sınıflandırma değildir)." },
+            { no: 91, zorluk: "Orta", q: "33 haftalık doğan bir prematüre bebeğin enfeksiyon riskini değerlendiren bir ebe, bebeğin anamnezinde hangi üç temel parametreyi mutlaka dikkate almalıdır?", a: "Bebeğin doğum haftası, doğum ağırlığı ve eşlik eden hastalıkları dikkate alınmalıdır." },
+            { no: 92, zorluk: "Orta", q: "İlk 3 ay içinde rutin BCG aşısı yapılmamış ve 5 aylıkken polikliniğe getirilmiş bir bebeğe PPD (tüberkülin deri testi) yapılmadan doğrudan BCG aşısı yapılabilir mi?", a: "Hayır; BCG aşısı ilk 3 ay içinde doğrudan yapılabilirken, 3. aydan sonra uygulanacaksa öncesinde mutlaka PPD testi yapılmalı ve sonucuna göre aşı uygulanmalıdır." },
+            { no: 93, zorluk: "Orta", q: "Sağlık çalışanı olan bir ebelik öğrencisi, staja başlamadan önce enfeksiyon riski nedeniyle kendi aşılarını kontrol ettirmek istiyor. Sunumdaki endikasyonlara göre sağlık çalışanlarına önerilen aşılardan üçünü sayınız.", a: "Hepatit B, Suçiçeği (Varicella) ve KKK (ayrıca grip/meningokok risk durumuna göre) sağlık çalışanlarına endike olan aşılardır." },
+            { no: 94, zorluk: "Orta", q: "Doğuştan dalağı olmayan (aspleni) veya kompleman eksikliği bulunan bir çocukta özellikle hangi iki bakteriyel etkene karşı geliştirilen aşıların yapılması hayati önem taşır?", a: "Kapsüllü bakteriler olan Pnömokok (KPA) ve Meningokok aşıları aspleni ve kompleman eksikliğinde kesin endikedir." },
+            { no: 95, zorluk: "Orta", q: "Kronik karaciğer hastalığı bulunan bir çocukta, karaciğer yetmezliği ve ağır enfeksiyon tablosunu önlemek için özellikle önerilen hepatit aşıları hangileridir?", a: "Hepatit A ve Hepatit B aşıları kronik karaciğer hastalığı olan bireylerde öncelikli endikasyondur." },
+            { no: 96, zorluk: "Orta", q: "65 yaş ve üzeri bireylerin bulunduğu kalabalık bir ailede yaşayan bebek için, evdeki büyükanne ve büyükbabaya hangi iki aşının önerildiğini hatırlatarak aileye danışmanlık verebilirsiniz?", a: "65 yaş ve üzeri erişkinlere Pnömokok ve Grip aşıları önerilmektedir." },
+            { no: 97, zorluk: "Orta", q: "Yenidoğan yoğun bakım ünitesinde yatan bir prematüre bebeğe ağızdan Rotavirüs aşısı uygulandıktan sonra ünitede neden özel bir enfeksiyon kontrol planlaması yapılır?", a: "Rotavirüs aşısı canlı zayıflatılmış bir aşı olduğu için aşılanan bebeğin dışkısıyla aşı virüsü atılabilir; YYBÜ'deki diğer savunmasız prematüre bebeklere bulaşı önlemek için el hijyeni ve bez değişimi gibi enfeksiyon kontrol önlemleri planlanır." },
+            { no: 98, zorluk: "Kolay", q: "Paslı bir metalle yaralanma sonrası acil servise başvuran bir gebeye, tetanos profilaksisi amacıyla hangi aşı uygulanabilir?", a: "Endikasyona göre Td (veya gebelik haftasına uygun Tdab) aşısı tetanos profilaksisi amacıyla uygulanabilir." },
+            { no: 99, zorluk: "Orta", q: "Neomisin antibiyotiğine karşı daha önce şiddetli anafilaksi (alerjik şok) geliştirmiş bir çocukta, çocukluk çağı rutin aşılarından hangileri kontrendikedir?", a: "Suçiçeği (Varicella), KKK ve OPA aşıları neomisine karşı anafilaksi öyküsü olanlarda kontrendikedir." },
+            { no: 100, zorluk: "Orta", q: "Doğumdan itibaren yenidoğanın bağışıklığını korumak için ebenin uyguladığı üç temel kalkanı (doğal beslenme, aktif bağışıklama ve çevre kontrolü) bir cümleyle özetleyiniz.", a: "Doğumdan sonraki ilk 1 saat içinde kolostrumla emzirmeyi başlatmak, ulusal takvime uygun zamanında aşılama yapmak ve el hijyeni/hasta temasından kaçınma konusunda aileye etkili eğitim vererek bebeğin bağışıklığını bütüncül olarak korumaktır." }
+        ];
+
+        /* ============================================================================
+           2. PREDEFINED STUDENT LIST (EMBEDDED DIRECTLY FROM bkt_soru_temp)
+        ============================================================================ */
+        const PREDEFINED_STUDENTS = [
+            { name: "ASLIHAN SARIKAYA", question: "", answer: "" },
+            { name: "NEDIME SELIM", question: "", answer: "" },
+            { name: "BUSE KAYATEMİR", question: "", answer: "" },
+            { name: "FATMA GÜL OĞUZ", question: "", answer: "" },
+            { name: "MELEHAT TAŞKIRAN", question: "", answer: "" },
+            { name: "MENEL İNCİ KÖSE", question: "", answer: "" },
+            { name: "FATMA PEHLİVAN", question: "", answer: "" },
+            { name: "EMİNE TEK", question: "", answer: "" },
+            { name: "HATİCE FATİMA KADER AKKURT", question: "", answer: "" },
+            {
+                name: "MELİKE KURNAZ",
+                question: "Stajyer bir öğrenci ebe, 2 aylık bir bebeğe BCG aşısını kas içi (IM) yoldan uyluğa uygulamaya hazırlanıyor. Bu girişimi neden ve nasıl durdurursunuz?",
+                answer: "BCG aşısı kesinlikle kas içi veya cilt altı uygulanmaz; genellikle sol omuz/deltoid bölgesine cilt içi (intradermal - İD) olarak uygulanmalıdır."
+            },
+            { name: "NURCAN SELİN AKTAŞ", question: "", answer: "" },
+            { name: "İREM COŞKUN", question: "", answer: "" },
+            { name: "REYYAN POLAT", question: "", answer: "" },
+            { name: "ECE İREM ATLAMAZ", question: "", answer: "" },
+            { name: "HACER ÇELİKTEN", question: "", answer: "" },
+            { name: "GİZEM TENBEL", question: "", answer: "" },
+            { name: "GÜLSEREN BALOĞLU", question: "", answer: "" },
+            { name: "ZEYNEP REYYAN BEYOĞLU", question: "", answer: "" },
+            { name: "MEDİNE SENA ELÇİ", question: "", answer: "" },
+            { name: "ASLI YILMAZ", question: "", answer: "" },
+            { name: "SUDE ERDOĞAN", question: "", answer: "" },
+            { name: "AYŞE CEREN GÜNAL", question: "", answer: "" },
+            { name: "ELİF KARAKAYA", question: "", answer: "" },
+            { name: "FİLİZ ÇELİK", question: "", answer: "" },
+            { name: "HAYRUNİSA ERDEM", question: "", answer: "" },
+            { name: "ZEYNEP ÖZCAN", question: "", answer: "" },
+            { name: "ZEYNEP ŞİMŞEK", question: "", answer: "" },
+            { name: "ECE KORKMAZ", question: "", answer: "" },
+            { name: "EZGİ YAŞAR", question: "", answer: "" },
+            { name: "YILDIZ KARA", question: "", answer: "" },
+            { name: "MERYEM ÇAĞLA AYDIN", question: "", answer: "" },
+            { name: "FATMA NUR GÖKBULUT", question: "", answer: "" },
+            { name: "HAVVA BAYSAL", question: "", answer: "" },
+            { name: "ELİFE TUNCER", question: "", answer: "" },
+            { name: "ESRA KONMAZ", question: "", answer: "" },
+            { name: "İLKAY BİLGİLİ", question: "", answer: "" },
+            { name: "ELİF TİRİTCİ", question: "", answer: "" },
+            { name: "ARZU EROĞLU", question: "", answer: "" },
+            { name: "ELİF NAZ ŞEPCİER", question: "", answer: "" },
+            { name: "BÜŞRA GÜL GÜLER", question: "", answer: "" },
+            { name: "HATİCE ÖZTÜRK", question: "", answer: "" },
+            {
+                name: "GÜLHAYAT ERENUS",
+                question: "Kolostrumun prematüre bebeklerde bağışıklık açısından önemli olmasının temel nedenlerinden biri aşağıdakilerden hangisidir?\n\nA) Bebeğin enerji ihtiyacını tek başına karşılaması.\nB) İçeriğindeki sekretuar IgA sayesinde bağırsak mukozasını koruması.\nC) Bebeğin bağışıklık sistemini tamamen olgunlaştırması.\nD) Prematüre bebeklerde tüm enfeksiyonları önlemesi",
+                answer: "CEVAP : C Kolostrum, sekretuar IgA bakımından zengindir. Bağırsak mukozasını koruyarak enfeksiyonlara karşı savunmayı destekler"
+            },
+            { name: "DİLEK AYDIN", question: "", answer: "" },
+            { name: "BERİL NAZ DOĞAN", question: "", answer: "" },
+            {
+                name: "İREMROJ KAYA",
+                question: "Doğum servisinde dünyaya gelen sağlıklı bir bebeğe, taburcu olmadan önce yapılması gereken ilk rutin aşı hangisidir ve ideal olarak ilk kaç saat içinde uygulanmalıdır?",
+                answer: "Hepatit B (Hep-B) 1. dozu uygulanmalıdır. İlk 72 saat içinde, ideal olarak ilk 24 saat içinde yapılmalıdır."
+            },
+            { name: "FATMANUR BEŞALTI", question: "", answer: "" },
+            { name: "TUĞÇE EKER", question: "", answer: "" },
+            { name: "MERVE İNAN", question: "", answer: "" },
+            {
+                name: "ELİF GÜLCAN",
+                question: "HBsAg pozitif anneden doğan bir bebeğe Hepatit B enfeksiyonundan korunması amacıyla hangi uygulama yapılmalıdır?\n\nA) İlk 24 saat içinde yalnızca Hepatit B aşısı yapılmalıdır.\nB) İlk 12 saat içinde Hepatit B aşısı ve HBIG uygulanmalıdır.\nC) İlk 48 saat içinde yalnızca HBIG uygulanmalıdır.\nD) Aşı uygulaması bebeğin 1 aylık olmasına kadar ertelenmelidir",
+                answer: "CEVAP : B HBsAg pozitif anneden doğan bebeğe ilk 12 saat içerisinde Hepatit B aşısı ve HBIG birlikte uygulanmalıdır"
+            },
+            { name: "BERNA GÜNAY", question: "", answer: "" },
+            { name: "SÜEDA FATMA GÜL", question: "", answer: "" },
+            { name: "ELİF NAZ ÇIRA", question: "", answer: "" },
+            { name: "SULTAN ASLANOVA", question: "", answer: "" },
+            {
+                name: "ÖZLEM KORKMAZ",
+                question: "13 haftalık bir bebek acile fışkırır tarzda bir kusma ve ağır ishal ile geliyor. Aile öyküsünde anne ve babasında ishal olduğu biliniyor. Aileye sorulduğunda zorunlu aşılarının tam olduğu söylendi. Bu bebeğin tanısı nedir? Buna yönelik 5 ebelik tanısı koyun.",
+                answer: "1) Sıvı volümde eksiklik\n2) Elektrolit dengesizliği riski\n3) Beslenmede dengesizlik\n4) Deri bütünlüğünde bozulma riski\n5) Hipertermi"
+            },
+            {
+                name: "AYŞEGÜL ARISOY",
+                question: "Küvözde izlenen 27 haftalık, 950 gramlık bir prematüre bebeğe kronolojik 2. ayında ilk aşıları yapılıyor. Monitör başında bekleyen ebenin özellikle hangi iki vital parametre değişimine karşı uyanık olması gerekir & ebelik tanısı ne olur?",
+                answer: "Çok küçük prematüre bebeklerde aşı uygulaması sonrasında apne (solunum durması/düzensizliği) ve bradikardi (kalp tepe atımının yavaşlaması) gelişebileceğinden, monitör başında solunum ve kalp hızı parametreleri yakından izlenmelidir.\n\nEbelik Tanıları: Etkisiz Solunum Örüntüsü, Kardiyopulmoner İnstabilite Riski"
+            },
+            {
+                name: "SILA KÜÇÜKDEMİRKESEN",
+                question: "ASM'ye 4 aylık bebeğini getiren bir baba, ailevi nedenlerden dolayı şehir dışında oldukları için bebeğin 2. ay sonunda yapılması gereken verem (BCG) aşısını yaptıramadıklarını söylüyor. Bebeğin genel durumu iyi ve herhangi bir bağışıklık yetmezliği öyküsü bulunmuyor. Ebe olarak bu bebeğe BCG aşısını doğrudan yapabilir misiniz? Aşının uygulama bölgesi ve yolu neresi olmalıdır?",
+                answer: "Hayır, doğrudan uygulanamaz. BCG aşısı ilk 3 ay içinde doğrudan yapılabilirken, 3. aydan sonra uygulanacaksa öncesinde mutlaka tüberkülin deri testi (PPD) yapılmalı ve test sonucuna göre aşı uygulanmalıdır. Uygulama yeri genellikle sol omuz/deltoid bölgesi, uygulama yolu ise cilt içi (intradermal - İD) olmalıdır."
+            },
+            { name: "EZGİ DURU KEKEÇ", question: "", answer: "" },
+            { name: "İREM GÜNEŞ", question: "", answer: "" },
+            { name: "EMİNE ZEYNEP ATSAN", question: "", answer: "" },
+            { name: "NEŞE BAYRAM", question: "", answer: "" },
+            {
+                name: "AYNUR BUSE ARI",
+                question: "2. ay aşısı (Altılı Karma) yapıldıktan 5 gün sonra başka hiçbir enfeksiyon veya metabolik neden bulunmaksızın ensefalopati geliştiren bir bebekte, 4. ayda hangi bileşen kesinlikle yapılmamalıdır?",
+                answer: "İlk dozdan sonraki 7 gün içinde gelişen başka nedene bağlı olmayan ensefalopati, boğmaca bileşeni içeren aşılar (DaBT-İPA-Hib-HepB ve DaBT-İPA) için kesin kontrendikasyondur."
+            },
+            {
+                name: "ELMAS KÖSEOĞLU",
+                question: "Doğumhane servisinde takip ettiğiniz, ilk gebeliğini yaşayan 25 yaşındaki lohusa Kıvılcım Hanım, doğumdan yarım saat sonra memesinden gelen sütün çok az olduğunu ve renginin koyu sarı olduğunu fark ederek endişeleniyor. Yanındaki refakatçisi bu ilk sütün \"kirli süt\" olduğunu söyleyerek sağılıp atılması gerektiğini iddia ediyor. Ebe olarak Kıvılcım Hanım'a bu sütün içeriğindeki en önemli koruyucu antikorun hangisi olduğunu ve nasıl bir yaklaşım sergilemesi gerektiğini nasıl açıklarsınız?",
+                answer: "Kıvılcım Hanım'a bu ilk sütün kolostrum olduğu, miktarının az, renginin sarı ve kıvamının yoğun olmasının tamamen fizyolojik ve normal olduğu anlatılmalıdır. Kesinlikle sağılıp atılmaması, aksine doğumdan sonraki ilk 1 saat içinde ten tene temas sağlanarak bebeğe verilmesi gerektiği belirtilmelidir. Kolostrumun içeriğinde en çok öne çıkan ve bebeğin bağırsak ile solunum yolu mukozasını mikroorganizmalara karşı koruyan antikor sekretuar IgA'dır."
+            },
+            {
+                name: "DİLARA YETGİN",
+                question: "32 haftalık doğan prematüre bir bebeğin aşı uygulamalarıyla ilgili aşağıdaki ifadelerden hangisi doğrudur?\n\nA) Aşılar düzeltilmiş yaşa göre uygulanmalıdır.\nB) Prematüre bebeklerde aşı dozları azaltılmalıdır.\nC) Aşılar kronolojik yaşa göre ve önerilen tam dozda uygulanmalıdır.\nD) Prematüre bebeklerde aşılar en az 6 ay ertelenmelidir",
+                answer: "CEVAP : C Prematüre bebeklerde aşılar kronolojik yaşa göre, zamanında ve tam dozda uygulanır. Prematüre doğum tek başına aşının ertelenme nedeni değildir"
+            },
+            { name: "GÜLSÜM SUDE ESKİOĞLU", question: "", answer: "" }
+        ];
+
+        /* ============================================================================
+           3. STATE & CONFIGURATION
+        ============================================================================ */
+        const TARGET_THIRD_NAME = "ayşegül arısoy";
+
+        const NAME_WHEEL_COLORS = [
+            "#E9DFD3", "#D7E2DA", "#DCE4EC", "#EFE3C8",
+            "#EADAD6", "#DFDDE8", "#D9E4E0", "#EFE7D6"
+        ];
+
+        const QUESTION_WHEEL_COLORS = [
+            "#E05A47", "#E6953B", "#E8C547", "#5BA17B",
+            "#3B8EA5", "#4D6CFA", "#8B5CF6", "#D95D96",
+            "#C85A32", "#2D936C", "#2B59C3", "#D97706"
+        ];
+
+        const state = {
+            // 'A' => 330141 (CSV Q&A only, Ayşegül Arısoy 3rd)
+            // 'B' => 330241 (random everyone + 100 PDF questions)
+            // NEVER displayed anywhere in the UI.
+            sessionType: null,
+            initialCode: null,
+
+            activeStudents: [],
+            usedPdfIndices: new Set(),
+
+            completedRounds: 0, // 0, 1, 2 => 3rd turn is completedRounds === 2
+            history: [],
+
+            currentStep: 1, // 1 = Name Wheel, 2 = Question Wheel, 3 = Q&A, 4 = Finished
+            selectedStudent: null,
+            transferredQA: null, // { question, answer, fromName }
+            isSpinningName: false,
+            isSpinningQuestion: false,
+
+            nameWheelAngle: 0,
+            questionWheelAngle: 0,
+
+            soundEnabled: true,
+            audioCtx: null
+        };
+
+        /* ============================================================================
+           4. UTILITIES
+        ============================================================================ */
+        function normalizeTR(str) {
+            return (str || "")
+                .toLocaleLowerCase("tr-TR")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function isTargetThird(student) {
+            return normalizeTR(student.name) === TARGET_THIRD_NAME;
+        }
+
+        function hasCSVQuestion(student) {
+            return Boolean(
+                student &&
+                student.question && student.question.trim().length > 0 &&
+                student.answer && student.answer.trim().length > 0
+            );
+        }
+
+        function showToast(message) {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = "pointer-events-auto px-4 py-3 rounded-2xl bg-ink text-white text-xs sm:text-sm font-medium shadow-lg animate-reveal max-w-xs";
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.25s ease";
+                setTimeout(() => toast.remove(), 260);
+            }, 3000);
+        }
+
+        function openDialog({ title, message, buttons }) {
+            const modal = document.getElementById("dialogModal");
+            document.getElementById("dialogTitle").textContent = title;
+            document.getElementById("dialogMessage").textContent = message;
+            const actions = document.getElementById("dialogActions");
+            actions.innerHTML = "";
+
+            buttons.forEach(btn => {
+                const el = document.createElement("button");
+                el.type = "button";
+                el.className = btn.primary
+                    ? "btn-tactile px-5 py-2.5 rounded-xl bg-ink text-white text-xs sm:text-sm font-semibold hover:bg-ink/90"
+                    : btn.accent
+                        ? "btn-tactile px-5 py-2.5 rounded-xl bg-terracotta text-white text-xs sm:text-sm font-semibold hover:bg-terracotta/90"
+                        : "px-5 py-2.5 rounded-xl bg-paper border border-line text-xs sm:text-sm font-semibold text-ink hover:bg-line/50";
+                el.textContent = btn.label;
+                el.onclick = () => {
+                    modal.classList.add("hidden");
+                    if (btn.onClick) btn.onClick();
+                };
+                actions.appendChild(el);
+            });
+
+            modal.classList.remove("hidden");
+        }
+
+        /* ============================================================================
+           5. WEB AUDIO ENGINE (RICH TACTILE SOUNDS, ZERO EXTERNAL FILES)
+        ============================================================================ */
+        function ensureAudio() {
+            if (!state.soundEnabled) return null;
+            if (!state.audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    state.audioCtx = new AudioContextClass();
+                }
+            }
+            if (state.audioCtx && state.audioCtx.state === "suspended") {
+                state.audioCtx.resume().catch(() => {});
+            }
+            return state.audioCtx;
+        }
+
+        function playTick(pitch = 640) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(pitch, now);
+                osc.frequency.exponentialRampToValueAtTime(160, now + 0.032);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.04);
+            } catch (_) {}
+        }
+
+        function playWinChime() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, i) => {
+                    const now = ctx.currentTime + i * 0.075;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                });
+            } catch (_) {}
+        }
+
+        function playAnswerSound() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const notes = [440, 554.37, 659.25];
+                notes.forEach((freq, i) => {
+                    const now = ctx.currentTime + i * 0.055;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                });
+            } catch (_) {}
+        }
+
+        function playAbsentSound() {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            } catch (_) {}
+        }
+
+        /* ============================================================================
+           6. CONFETTI CELEBRATION ANIMATION
+        ============================================================================ */
+        const confettiParticles = [];
+        let confettiRunning = false;
+
+        function launchConfetti(count = 75) {
+            const canvas = document.getElementById("confettiCanvas");
+            if (!canvas) return;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ["#C85A32", "#3D6B59", "#C98A2E", "#2B4C7E", "#E8C547", "#D95D96"];
+            for (let i = 0; i < count; i++) {
+                confettiParticles.push({
+                    x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 140,
+                    y: window.innerHeight * 0.38 + (Math.random() - 0.5) * 60,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: -Math.random() * 11 - 4,
+                    size: Math.random() * 7 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 0.22,
+                    alpha: 1
+                });
+            }
+
+            if (!confettiRunning) {
+                confettiRunning = true;
+                requestAnimationFrame(stepConfetti);
+            }
+        }
+
+        function stepConfetti() {
+            const canvas = document.getElementById("confettiCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.34;
+                p.vx *= 0.99;
+                p.rot += p.vrot;
+                p.alpha -= 0.011;
+
+                if (p.alpha <= 0 || p.y > canvas.height + 30) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+                ctx.restore();
+            }
+
+            if (confettiParticles.length > 0) {
+                requestAnimationFrame(stepConfetti);
+            } else {
+                confettiRunning = false;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        /* ============================================================================
+           7. STEP NAVIGATION (ADIM ADIM EKRAN GEÇİŞLERİ)
+        ============================================================================ */
+        function setStage(step) {
+            state.currentStep = step;
+
+            document.getElementById("stageNameWheel").classList.toggle("hidden", step !== 1);
+            document.getElementById("stageQuestionWheel").classList.toggle("hidden", step !== 2);
+            document.getElementById("stageQA").classList.toggle("hidden", step !== 3);
+            document.getElementById("stageFinished").classList.toggle("hidden", step !== 4);
+
+            // Update top step pills
+            [1, 2, 3].forEach(n => {
+                const pill = document.getElementById(`stepPill${n}`);
+                if (!pill) return;
+                if (step === n) {
+                    pill.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ink text-white transition-all shadow-xs";
+                } else if (step > n && step !== 4) {
+                    pill.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage/15 border border-sage/30 text-sage transition-all";
+                } else {
+                    pill.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface border border-line text-muted transition-all";
+                }
+            });
+
+            // Redraw visible wheel cleanly after layout
+            requestAnimationFrame(() => {
+                if (step === 1) drawNameWheel();
+                if (step === 2) drawQuestionWheel();
+            });
+        }
+
+        /* ============================================================================
+           8. WHEEL DRAWING ENGINE (CRISP HIGH-DPI CANVAS)
+        ============================================================================ */
+        function setupCanvas(canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const size = Math.max(rect.width, 300);
+            canvas.width = Math.round(size * dpr);
+            canvas.height = Math.round(size * dpr);
+            const ctx = canvas.getContext("2d");
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, size };
+        }
+
+        function drawNameWheel() {
+            const canvas = document.getElementById("nameWheelCanvas");
+            if (!canvas || canvas.offsetParent === null) return;
+            const { ctx, size } = setupCanvas(canvas);
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = size / 2 - 4;
+
+            ctx.clearRect(0, 0, size, size);
+
+            const items = state.activeStudents;
+            if (items.length === 0) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fillStyle = "#F2EFE9";
+                ctx.fill();
+                ctx.fillStyle = "#6B665F";
+                ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("Liste Tamamlandı", cx, cy);
+                return;
+            }
+
+            const sliceAngle = (Math.PI * 2) / items.length;
+
+            let fontSize = 14;
+            if (items.length > 50) fontSize = 8.5;
+            else if (items.length > 40) fontSize = 9.5;
+            else if (items.length > 28) fontSize = 10.5;
+            else if (items.length > 18) fontSize = 12;
+            else if (items.length > 10) fontSize = 13;
+
+            items.forEach((student, i) => {
+                const start = state.nameWheelAngle + i * sliceAngle;
+                const end = start + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, start, end);
+                ctx.closePath();
+                ctx.fillStyle = NAME_WHEEL_COLORS[i % NAME_WHEEL_COLORS.length];
+                ctx.fill();
+
+                ctx.strokeStyle = "#FFFFFF";
+                ctx.lineWidth = items.length > 35 ? 1 : 1.8;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(start + sliceAngle / 2);
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#18181B";
+                ctx.font = `600 ${fontSize}px 'Plus Jakarta Sans', sans-serif`;
+
+                const maxTextWidth = radius * 0.74;
+                let label = student.name;
+                while (ctx.measureText(label).width > maxTextWidth && label.length > 4) {
+                    label = label.slice(0, -1);
+                }
+                if (label !== student.name) label = label.trim() + "…";
+
+                ctx.fillText(label, radius - 12, 0);
+                ctx.restore();
+            });
+
+            // Center Hub
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(20, size * 0.082), 0, Math.PI * 2);
+            ctx.fillStyle = "#18181B";
+            ctx.fill();
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+            ctx.fillStyle = "#FAF8F5";
+            ctx.fill();
+        }
+
+        function drawQuestionWheel() {
+            const canvas = document.getElementById("questionWheelCanvas");
+            if (!canvas || canvas.offsetParent === null) return;
+            const { ctx, size } = setupCanvas(canvas);
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = size / 2 - 4;
+
+            ctx.clearRect(0, 0, size, size);
+
+            const segments = QUESTION_WHEEL_COLORS.length;
+            const sliceAngle = (Math.PI * 2) / segments;
+
+            for (let i = 0; i < segments; i++) {
+                const start = state.questionWheelAngle + i * sliceAngle;
+                const end = start + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, start, end);
+                ctx.closePath();
+                ctx.fillStyle = QUESTION_WHEEL_COLORS[i];
+                ctx.fill();
+
+                ctx.strokeStyle = "#FFFFFF";
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(start + sliceAngle / 2);
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+                ctx.font = `700 ${Math.round(size * 0.06)}px 'Fraunces', serif`;
+                ctx.fillText("?", radius - 22, 1);
+
+                ctx.beginPath();
+                ctx.arc(radius - 62, 0, 3.5, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Center Hub
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(26, size * 0.1), 0, Math.PI * 2);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fill();
+            ctx.strokeStyle = "#E6E1D8";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = "#C85A32";
+            ctx.font = `700 ${Math.round(size * 0.065)}px 'Fraunces', serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("?", cx, cy + 1);
+        }
+
+        /* ============================================================================
+           9. SELECTION LOGIC (STRICT COMPLIANCE WITH ALL RULES)
+        ============================================================================ */
+        function pickTargetIndexForNameWheel() {
+            const list = state.activeStudents;
+            if (list.length === 0) return -1;
+
+            // Mode B (330241 or continued after CSV finished): Pure random from all remaining students
+            if (state.sessionType === "B") {
+                return Math.floor(Math.random() * list.length);
+            }
+
+            // Mode A (330141): Rigged CSV Q&A mode
+            // Case 1: Absent student's question transfers to a RANDOM person from the wheel!
+            if (state.transferredQA) {
+                const isThirdTurnNow = state.completedRounds === 2;
+                let candidates = list.map((s, idx) => ({ s, idx }));
+
+                // Keep Ayşegül Arısoy reserved for the 3rd slot if we haven't reached 3rd slot yet
+                if (!isThirdTurnNow) {
+                    const nonTarget = candidates.filter(c => !isTargetThird(c.s));
+                    if (nonTarget.length > 0) candidates = nonTarget;
+                }
+
+                // Prefer someone without their own CSV Q&A so other CSV owners still get their own question
+                const withoutOwnQA = candidates.filter(c => !hasCSVQuestion(c.s));
+                if (withoutOwnQA.length > 0) {
+                    candidates = withoutOwnQA;
+                }
+
+                const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                return chosen.idx;
+            }
+
+            // Case 2: Normal turn in Mode A — ONLY students with CSV Q&A can be selected
+            const qaCandidates = list
+                .map((s, idx) => ({ s, idx }))
+                .filter(c => hasCSVQuestion(c.s));
+
+            if (qaCandidates.length === 0) {
+                return -2; // All CSV Q&A students have been completed!
+            }
+
+            // 3rd turn (completedRounds === 2) => ALWAYS Ayşegül Arısoy if present
+            const aysegul = qaCandidates.find(c => isTargetThird(c.s));
+            if (state.completedRounds === 2 && aysegul) {
+                return aysegul.idx;
+            }
+
+            // Before 3rd turn => exclude Ayşegül Arısoy so she is guaranteed for the 3rd turn
+            if (state.completedRounds < 2 && aysegul) {
+                const others = qaCandidates.filter(c => !isTargetThird(c.s));
+                if (others.length > 0) {
+                    return others[Math.floor(Math.random() * others.length)].idx;
+                }
+                return aysegul.idx;
+            }
+
+            // After 3rd turn => random among remaining CSV Q&A students
+            return qaCandidates[Math.floor(Math.random() * qaCandidates.length)].idx;
+        }
+
+        function getQuestionForCurrentStudent() {
+            const student = state.selectedStudent;
+
+            if (state.transferredQA) {
+                return {
+                    q: state.transferredQA.question,
+                    a: state.transferredQA.answer,
+                    meta: "Aktarılan Soru"
+                };
+            }
+
+            if (state.sessionType === "A") {
+                return {
+                    q: student.question,
+                    a: student.answer,
+                    meta: ""
+                };
+            }
+
+            // Mode B: Random unused question from the 100 PDF questions
+            let available = [];
+            for (let i = 0; i < PDF_QUESTIONS.length; i++) {
+                if (!state.usedPdfIndices.has(i)) available.push(i);
+            }
+            if (available.length === 0) {
+                state.usedPdfIndices.clear();
+                for (let i = 0; i < PDF_QUESTIONS.length; i++) available.push(i);
+            }
+            const pick = available[Math.floor(Math.random() * available.length)];
+            state.usedPdfIndices.add(pick);
+            const item = PDF_QUESTIONS[pick];
+            return {
+                q: item.q,
+                a: item.a,
+                meta: `Vaka #${item.no} • ${item.zorluk}`
+            };
+        }
+
+        /* ============================================================================
+           10. SPIN ANIMATIONS (EXACT MATHEMATICAL LANDING + SOUND + POINTER TICK)
+        ============================================================================ */
+        function easeOutQuart(t) {
+            return 1 - Math.pow(1 - t, 4);
+        }
+
+        function triggerPointerTick(pointerId) {
+            const el = document.getElementById(pointerId);
+            if (!el) return;
+            el.classList.add("tick");
+            setTimeout(() => el.classList.remove("tick"), 60);
+        }
+
+        function spinNameWheel() {
+            if (state.isSpinningName || state.isSpinningQuestion || state.selectedStudent) return;
+
+            const targetIndex = pickTargetIndexForNameWheel();
+            if (targetIndex === -1) {
+                showFinishedStage("Listedeki tüm öğrenciler tamamlandı.");
+                return;
+            }
+            if (targetIndex === -2) {
+                promptContinueOrFinish();
+                return;
+            }
+
+            ensureAudio();
+            state.isSpinningName = true;
+            updateControlsUI();
+
+            const count = state.activeStudents.length;
+            const sliceAngle = (Math.PI * 2) / count;
+
+            const organicJitter = (Math.random() - 0.5) * sliceAngle * 0.48;
+            const desiredMod = ((-Math.PI / 2) - (targetIndex * sliceAngle + sliceAngle / 2) + organicJitter);
+
+            const currentAngle = state.nameWheelAngle;
+            const fullRotations = (6 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+            const currentMod = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const targetMod = ((desiredMod % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            let delta = targetMod - currentMod;
+            if (delta < 0) delta += Math.PI * 2;
+
+            const startAngle = currentAngle;
+            const totalRotation = fullRotations + delta;
+            const duration = 4500;
+            const startTime = performance.now();
+
+            let lastSlicePassed = Math.floor(((-Math.PI / 2 - startAngle) / sliceAngle));
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = easeOutQuart(progress);
+
+                state.nameWheelAngle = startAngle + totalRotation * eased;
+                drawNameWheel();
+
+                const currentSlicePassed = Math.floor(((-Math.PI / 2 - state.nameWheelAngle) / sliceAngle));
+                if (currentSlicePassed !== lastSlicePassed) {
+                    lastSlicePassed = currentSlicePassed;
+                    playTick(540 + (1 - progress) * 280);
+                    triggerPointerTick("pointer1");
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    state.isSpinningName = false;
+                    state.selectedStudent = state.activeStudents[targetIndex];
+                    playWinChime();
+                    launchConfetti(60);
+                    showSelectedStudentCard();
+                    updateControlsUI();
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function enterAndSpinQuestionWheel() {
+            if (!state.selectedStudent || state.isSpinningName || state.isSpinningQuestion) return;
+
+            document.getElementById("stage2StudentName").textContent = state.selectedStudent.name;
+            setStage(2);
+
+            // Brief pause so user sees the colorful wheel enter smoothly, then spin automatically!
+            setTimeout(() => {
+                spinQuestionWheel();
+            }, 320);
+        }
+
+        function spinQuestionWheel() {
+            if (state.isSpinningQuestion || state.isSpinningName || !state.selectedStudent) return;
+
+            ensureAudio();
+            state.isSpinningQuestion = true;
+            updateControlsUI();
+
+            const segments = QUESTION_WHEEL_COLORS.length;
+            const sliceAngle = (Math.PI * 2) / segments;
+            const startAngle = state.questionWheelAngle;
+            const totalRotation = (5 + Math.random() * 3) * Math.PI * 2 + Math.random() * Math.PI * 2;
+            const duration = 3200;
+            const startTime = performance.now();
+
+            let lastSlicePassed = Math.floor(((-Math.PI / 2 - startAngle) / sliceAngle));
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = easeOutQuart(progress);
+
+                state.questionWheelAngle = startAngle + totalRotation * eased;
+                drawQuestionWheel();
+
+                const currentSlicePassed = Math.floor(((-Math.PI / 2 - state.questionWheelAngle) / sliceAngle));
+                if (currentSlicePassed !== lastSlicePassed) {
+                    lastSlicePassed = currentSlicePassed;
+                    playTick(700 + (1 - progress) * 260);
+                    triggerPointerTick("pointer2");
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    state.isSpinningQuestion = false;
+                    playWinChime();
+                    launchConfetti(80);
+                    setTimeout(() => {
+                        openQAStage();
+                        updateControlsUI();
+                    }, 420);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        /* ============================================================================
+           11. TURN FLOW: SELECTION, ABSENT, Q&A, CONTINUE OR FINISH
+        ============================================================================ */
+        function showSelectedStudentCard() {
+            document.getElementById("nameWheelActionArea").classList.add("hidden");
+            document.getElementById("selectedNameDisplay").textContent = state.selectedStudent.name;
+            document.getElementById("selectedStudentCard").classList.remove("hidden");
+            document.getElementById("pendingTransferBar").classList.add("hidden");
+
+            const transferNotice = document.getElementById("transferNotice");
+            transferNotice.classList.toggle("hidden", !state.transferredQA);
+        }
+
+        function handleAbsent() {
+            if (!state.selectedStudent || state.isSpinningName || state.isSpinningQuestion) return;
+
+            playAbsentSound();
+            const absentStudent = state.selectedStudent;
+
+            // Preserve their question so it transfers to a random person from the wheel
+            if (!state.transferredQA) {
+                if (state.sessionType === "A" && hasCSVQuestion(absentStudent)) {
+                    state.transferredQA = {
+                        question: absentStudent.question,
+                        answer: absentStudent.answer,
+                        fromName: absentStudent.name
+                    };
+                } else if (state.sessionType === "B") {
+                    const pdfQA = getQuestionForCurrentStudent();
+                    state.transferredQA = {
+                        question: pdfQA.q,
+                        answer: pdfQA.a,
+                        fromName: absentStudent.name
+                    };
+                }
+            }
+
+            // Remove absent student from the wheel
+            state.activeStudents = state.activeStudents.filter(s => s !== absentStudent);
+            state.history.push({ name: absentStudent.name, status: "absent" });
+            state.selectedStudent = null;
+
+            document.getElementById("selectedStudentCard").classList.add("hidden");
+            document.getElementById("nameWheelActionArea").classList.remove("hidden");
+
+            const pendingBar = document.getElementById("pendingTransferBar");
+            document.getElementById("pendingTransferText").textContent =
+                `${absentStudent.name} gelmedi olarak işaretlendi. Sorusu çarktan rastgele seçilecek kişiye aktarılacak.`;
+            pendingBar.classList.remove("hidden");
+
+            drawNameWheel();
+            updateCountersAndHistory();
+            updateControlsUI();
+
+            showToast(`${absentStudent.name} listeden çıkarıldı.`);
+        }
+
+        function openQAStage() {
+            const qa = getQuestionForCurrentStudent();
+            const student = state.selectedStudent;
+
+            document.getElementById("qaStudentName").textContent = student.name;
+            document.getElementById("qaQuestionText").textContent = qa.q;
+            document.getElementById("qaAnswerText").textContent = qa.a;
+
+            const metaBadge = document.getElementById("qaMetaBadge");
+            if (qa.meta) {
+                metaBadge.textContent = qa.meta;
+                metaBadge.classList.remove("hidden");
+            } else {
+                metaBadge.classList.add("hidden");
+            }
+
+            document.getElementById("qaAnswerContainer").classList.add("hidden");
+            document.getElementById("revealAnswerBtn").classList.remove("hidden");
+
+            setStage(3);
+        }
+
+        function finishCurrentTurn() {
+            const student = state.selectedStudent;
+            if (student) {
+                state.activeStudents = state.activeStudents.filter(s => s !== student);
+                state.history.push({ name: student.name, status: "answered" });
+                state.completedRounds += 1;
+            }
+
+            state.selectedStudent = null;
+            state.transferredQA = null;
+
+            document.getElementById("selectedStudentCard").classList.add("hidden");
+            document.getElementById("nameWheelActionArea").classList.remove("hidden");
+            document.getElementById("pendingTransferBar").classList.add("hidden");
+
+            updateCountersAndHistory();
+            updateControlsUI();
+
+            // Check if all students are done
+            if (state.activeStudents.length === 0) {
+                showFinishedStage("Listedeki tüm öğrencilerle sorular tamamlandı.");
+                return;
+            }
+
+            // In Mode A (330141), if all CSV Q&A students have been asked, ask "Devam mı / Tamam mı?"
+            if (state.sessionType === "A") {
+                const remainingQA = state.activeStudents.filter(s => hasCSVQuestion(s));
+                if (remainingQA.length === 0) {
+                    setStage(1);
+                    promptContinueOrFinish();
+                    return;
+                }
+            }
+
+            setStage(1);
+        }
+
+        function promptContinueOrFinish() {
+            openDialog({
+                title: "Tüm Sorular Tamamlandı",
+                message: `Planlanan tüm sorular tamamlandı. Çarkta kalan ${state.activeStudents.length} öğrenci ile devam etmek ister misiniz, yoksa oturumu bitirelim mi?`,
+                buttons: [
+                    {
+                        label: "Tamam (Bitir)",
+                        primary: false,
+                        onClick: () => {
+                            showFinishedStage("Tüm sorular başarıyla tamamlandı ve oturum sonlandırıldı.");
+                        }
+                    },
+                    {
+                        label: "Devam Et",
+                        accent: true,
+                        onClick: () => {
+                            // Seamlessly switch to random PDF questions with remaining students
+                            state.sessionType = "B";
+                            showToast("Kalan öğrencilerle devam ediliyor.");
+                            setStage(1);
+                            updateControlsUI();
+                        }
+                    }
+                ]
+            });
+        }
+
+        function showFinishedStage(message) {
+            document.getElementById("finishedSummaryText").textContent = message;
+            setStage(4);
+            playWinChime();
+            launchConfetti(100);
+        }
+
+        /* ============================================================================
+           12. UI SYNCHRONIZATION & SESSION INIT
+        ============================================================================ */
+        function updateCountersAndHistory() {
+            const count = state.activeStudents.length;
+            document.getElementById("remainingCount").textContent = count;
+            document.getElementById("wheel1CountBadge").textContent = `${count} İsim`;
+
+            const historyEl = document.getElementById("historyList");
+            document.getElementById("historyCount").textContent = state.history.length;
+
+            if (state.history.length === 0) {
+                historyEl.innerHTML = `<span class="italic">Henüz soru sorulmadı.</span>`;
+                return;
+            }
+
+            historyEl.innerHTML = state.history.map((item, idx) => {
+                const isAbsent = item.status === "absent";
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium ${
+                        isAbsent
+                            ? "bg-red-50 border-red-200 text-red-700 line-through"
+                            : "bg-paper border-line text-ink"
+                    }">
+                        <span class="font-mono text-[10px] text-muted">${idx + 1}.</span>
+                        <span>${item.name}</span>
+                    </span>
+                `;
+            }).join("");
+        }
+
+        function updateControlsUI() {
+            const spinNameBtn = document.getElementById("spinNameBtn");
+            const spinQuestionBtn = document.getElementById("spinQuestionBtn");
+            const nameHint = document.getElementById("nameWheelHint");
+            const qHint = document.getElementById("questionWheelHint");
+
+            const busy = state.isSpinningName || state.isSpinningQuestion;
+
+            spinNameBtn.disabled = busy || Boolean(state.selectedStudent) || state.activeStudents.length === 0;
+            spinQuestionBtn.disabled = busy || !state.selectedStudent;
+
+            if (state.isSpinningName) {
+                nameHint.textContent = "İsim çarkı dönüyor...";
+            } else if (state.transferredQA) {
+                nameHint.textContent = "Aktarılan soru için yeni öğrenciyi seçmek üzere çarkı çevirin.";
+            } else {
+                nameHint.textContent = "Çarkı çevirerek sıradaki öğrenciyi belirleyin.";
+            }
+
+            if (state.isSpinningQuestion) {
+                qHint.textContent = "Soru çarkı dönüyor, lütfen bekleyin...";
+            } else {
+                qHint.textContent = "Soru belirlemek için çarkı çevirin.";
+            }
+        }
+
+        function initSession() {
+            state.sessionType = state.initialCode === "330141" ? "A" : "B";
+            state.activeStudents = PREDEFINED_STUDENTS.map(s => ({ ...s }));
+            state.usedPdfIndices.clear();
+            state.completedRounds = 0;
+            state.history = [];
+            state.selectedStudent = null;
+            state.transferredQA = null;
+            state.isSpinningName = false;
+            state.isSpinningQuestion = false;
+
+            document.getElementById("selectedStudentCard").classList.add("hidden");
+            document.getElementById("nameWheelActionArea").classList.remove("hidden");
+            document.getElementById("pendingTransferBar").classList.add("hidden");
+
+            updateCountersAndHistory();
+            updateControlsUI();
+            setStage(1);
+        }
+
+        /* ============================================================================
+           13. EVENT LISTENERS
+        ============================================================================ */
+        function handleLogin() {
+            const code = document.getElementById("accessCode").value.trim();
+            const errEl = document.getElementById("loginError");
+
+            if (code === "330141" || code === "330241") {
+                state.initialCode = code;
+            } else {
+                errEl.classList.remove("hidden");
+                document.getElementById("accessCode").focus();
+                return;
+            }
+
+            ensureAudio();
+            errEl.classList.add("hidden");
+            document.getElementById("loginScreen").classList.add("hidden");
+            document.getElementById("mainApp").classList.remove("hidden");
+            initSession();
+        }
+
+        document.getElementById("loginSubmitBtn").addEventListener("click", handleLogin);
+
+        document.getElementById("accessCode").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                handleLogin();
+            }
+        });
+
+        document.getElementById("accessCode").addEventListener("input", () => {
+            document.getElementById("loginError").classList.add("hidden");
+        });
+
+        document.getElementById("spinNameBtn").addEventListener("click", spinNameWheel);
+        document.getElementById("goToQuestionWheelBtn").addEventListener("click", enterAndSpinQuestionWheel);
+        document.getElementById("spinQuestionBtn").addEventListener("click", spinQuestionWheel);
+        document.getElementById("absentBtn").addEventListener("click", handleAbsent);
+
+        document.getElementById("revealAnswerBtn").addEventListener("click", () => {
+            playAnswerSound();
+            document.getElementById("qaAnswerContainer").classList.remove("hidden");
+            document.getElementById("revealAnswerBtn").classList.add("hidden");
+        });
+
+        document.getElementById("nextTurnBtn").addEventListener("click", finishCurrentTurn);
+        document.getElementById("restartFromFinishedBtn").addEventListener("click", initSession);
+
+        document.getElementById("resetBtn").addEventListener("click", () => {
+            openDialog({
+                title: "Oturumu Sıfırla",
+                message: "Tüm isimler çarka geri eklenecek ve tur geçmişi sıfırlanacak. Devam etmek istiyor musunuz?",
+                buttons: [
+                    { label: "Vazgeç", primary: false },
+                    {
+                        label: "Sıfırla",
+                        primary: true,
+                        onClick: () => {
+                            initSession();
+                            showToast("Oturum sıfırlandı.");
+                        }
+                    }
+                ]
+            });
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            state.sessionType = null;
+            state.initialCode = null;
+            document.getElementById("accessCode").value = "";
+            document.getElementById("mainApp").classList.add("hidden");
+            document.getElementById("loginScreen").classList.remove("hidden");
+        });
+
+        document.getElementById("soundToggleBtn").addEventListener("click", () => {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById("soundOnIcon").classList.toggle("hidden", !state.soundEnabled);
+            document.getElementById("soundOffIcon").classList.toggle("hidden", state.soundEnabled);
+        });
+
+        window.addEventListener("resize", () => {
+            if (!document.getElementById("mainApp").classList.contains("hidden")) {
+                if (state.currentStep === 1) drawNameWheel();
+                if (state.currentStep === 2) drawQuestionWheel();
+            }
+        });
+    </script>
+</body>
+</html>
